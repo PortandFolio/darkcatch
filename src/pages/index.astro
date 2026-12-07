@@ -1,0 +1,28 @@
+---
+// Fallback for "/" when the host redirect does not apply (local preview, other hosts).
+// On Netlify, netlify.toml redirects "/" to /fr/ or /en/ from the browser language.
+import { DEFAULT_LANG, localUrl } from '../i18n';
+
+const target = localUrl(DEFAULT_LANG, '/');
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DarkCatch</title>
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={target} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>
+      try {
+        var fr = (navigator.language || '').toLowerCase().indexOf('fr') === 0;
+        location.replace(fr ? '/fr/' : '/en/');
+      } catch (e) {}
+    </script>
+    <meta http-equiv="refresh" content={`1; url=${target}`} />
+  </head>
+  <body>
+    <p><a href="/en/" hreflang="en" lang="en">English</a> · <a href="/fr/" hreflang="fr" lang="fr">Français</a></p>
+  </body>
+</html>

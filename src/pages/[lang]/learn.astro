@@ -1,0 +1,113 @@
+---
+import Base from '../../layouts/Base.astro';
+import { RANKING_MIN_FLEET } from '../../config';
+import { langPaths, localUrl, translateList, translator, type Lang } from '../../i18n';
+import { LICENCES } from '../../lib/csv';
+import { OFFICIAL_LIST_TYPES, RISK_CAP_PER_TYPE, RISK_THRESHOLDS, RISK_WEIGHTS, RISK_WINDOW_MONTHS } from '../../lib/risk';
+import { ALERT_TYPES } from '../../lib/types';
+
+export function getStaticPaths() {
+  return langPaths();
+}
+
+const lang = Astro.params.lang as Lang;
+const t = translator(lang);
+const terms = ['ais', 'imo', 'mmsi', 'flag', 'eez', 'mpa', 'sar', 'transshipment', 'iuu', 'rfmo', 'viirs', 'carrier'];
+const list = (key: string, params: Record<string, string | number> = {}) =>
+  translateList(lang, key).map((s) => s.replace(/\{(\w+)\}/g, (m, k) => (k in params ? String(params[k]) : m)));
+
+const toc = [
+  ['glossary', t('learn.glossaryTitle')],
+  ['alerts', t('learn.alertsTitle')],
+  ['index', t('learn.indexTitle')],
+  ['score', t('learn.scoreTitle')],
+  ['limits', t('learn.limitsTitle')],
+  ['sources', t('learn.sourcesTitle')],
+  ['licences', t('learn.licenceTitle')],
+  ['corrections', t('learn.correctionsTitle')],
+];
+const [gfwPre, gfwPost] = t('learn.licenceGfw', { licence: '\u0000' }).split('\u0000');
+const [ocPre, ocPost] = t('learn.licenceOc', { licence: '\u0000' }).split('\u0000');
+---
+<Base lang={lang} title={t('learn.title')} path="/learn/" nav="learn">
+  <h1>{t('learn.title')}</h1>
+  <p class="lead">{t('learn.intro')}</p>
+
+  <nav class="card card-mist" aria-labelledby="toc-title">
+    <h2 id="toc-title" class="small">{t('common.toc')}</h2>
+    <ul>{toc.map(([id, label]) => <li><a href={`#${id}`}>{label}</a></li>)}</ul>
+  </nav>
+
+  <section class="section" id="glossary" aria-labelledby="glossary-title">
+    <h2 id="glossary-title">{t('learn.glossaryTitle')}</h2>
+    <dl class="kv">
+      {terms.map((term) => (
+        <>
+          <dt id={`term-${term}`}><strong>{t(`terms.${term}.label`)}</strong></dt>
+          <dd>{t(`terms.${term}.definition`)}</dd>
+        </>
+      ))}
+    </dl>
+  </section>
+
+  <section class="section" id="alerts" aria-labelledby="alerts-title">
+    <h2 id="alerts-title">{t('learn.alertsTitle')}</h2>
+    <ul class="facts">
+      {ALERT_TYPES.map((type) => (
+        <li class="fact" id={`alert-${type}`}>
+          <div class="fact-head">
+            <span class={`badge ${type === 'port_visit' ? 'badge-muted' : 'badge-signal'}`}><span class="badge-dot" aria-hidden="true"></span>{t(`alerts.${type}.label`)}</span>
+          </div>
+          <p class="fact-sentence">{t(`alerts.${type}.definition`)}</p>
+          <p class="fact-meta"><span>{t('learn.alertDoesNotProve')} {t(`alerts.${type}.caveat`)}</span></p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="section" id="index" aria-labelledby="index-title">
+    <h2 id="index-title">{t('learn.indexTitle')}</h2>
+    {list('learn.index', { minFleet: RANKING_MIN_FLEET }).map((p) => <p>{p}</p>)}
+    <p><a href={localUrl(lang, '/rankings/')}>{t('home.rankingsCta')}</a></p>
+  </section>
+
+  <section class="section" id="score" aria-labelledby="score-title">
+    <h2 id="score-title">{t('learn.scoreTitle')}</h2>
+    {list('learn.score', { months: RISK_WINDOW_MONTHS, cap: RISK_CAP_PER_TYPE, watch: RISK_THRESHOLDS.watch, high: RISK_THRESHOLDS.high }).map((p) => <p>{p}</p>)}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">{t('learn.scoreType')}</th><th scope="col">{t('learn.scorePoints')}</th></tr></thead>
+        <tbody>
+          {ALERT_TYPES.map((type) => (
+            <tr>
+              <td>{t(`alerts.${type}.label`)}</td>
+              <td>{RISK_WEIGHTS[type]}{OFFICIAL_LIST_TYPES.includes(type) && <span class="muted"> ({t('learn.scoreOfficial')})</span>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section" id="limits" aria-labelledby="limits-title">
+    <h2 id="limits-title">{t('learn.limitsTitle')}</h2>
+    <ul>{list('learn.limits').map((p) => <li>{p}</li>)}</ul>
+  </section>
+
+  <section class="section" id="sources" aria-labelledby="sources-title">
+    <h2 id="sources-title">{t('learn.sourcesTitle')}</h2>
+    <ul>{list('learn.sources').map((p) => <li>{p}</li>)}</ul>
+  </section>
+
+  <section class="section" id="licences" aria-labelledby="licences-title">
+    <h2 id="licences-title">{t('learn.licenceTitle')}</h2>
+    <p>{gfwPre}<a href={LICENCES.gfw.url} rel="license noopener">{LICENCES.gfw.name}</a>{gfwPost}</p>
+    <p>{ocPre}<a href={LICENCES.odbl.url} rel="license noopener">{LICENCES.odbl.name}</a>{ocPost}</p>
+    <p>{t('learn.licenceCsv')} <a href="/data/facts.csv" download>{t('common.downloadCsv')}</a></p>
+  </section>
+
+  <section class="section" id="corrections" aria-labelledby="corrections-title">
+    <h2 id="corrections-title">{t('learn.correctionsTitle')}</h2>
+    <p>{t('learn.corrections')}</p>
+  </section>
+</Base>

@@ -1,0 +1,54 @@
+---
+import Base from '../../layouts/Base.astro';
+import { SITE } from '../../config';
+import { langPaths, localUrl, translateList, translator, type Lang } from '../../i18n';
+import { LICENCES } from '../../lib/csv';
+
+export function getStaticPaths() {
+  return langPaths();
+}
+
+const lang = Astro.params.lang as Lang;
+const t = translator(lang);
+const email = SITE.contactEmail;
+const [pubPre, pubPost] = t('legal.publisher', { name: SITE.publisherName, email: '\u0000' }).split('\u0000');
+const [corPre, corPost] = t('legal.corrections', { email: '\u0000' }).split('\u0000');
+---
+<Base lang={lang} title={t('legal.title')} path="/legal/">
+  <h1>{t('legal.title')}</h1>
+
+  <section class="section" aria-labelledby="publisher-title">
+    <h2 id="publisher-title">{t('legal.publisherTitle')}</h2>
+    <p>{pubPre}<a href={`mailto:${email}`}>{email}</a>{pubPost}</p>
+  </section>
+
+  <section class="section" aria-labelledby="hosting-title">
+    <h2 id="hosting-title">{t('legal.hostingTitle')}</h2>
+    <p>{t('legal.hosting')}</p>
+  </section>
+
+  <section class="section" aria-labelledby="nature-title">
+    <h2 id="nature-title">{t('legal.natureTitle')}</h2>
+    <p>{t('legal.nature')}</p>
+  </section>
+
+  <section class="section" aria-labelledby="attribution-title">
+    <h2 id="attribution-title">{t('legal.attributionTitle')}</h2>
+    <p>{t('legal.attribution')}</p>
+    <ul>
+      <li><a href={LICENCES.gfw.url} rel="license noopener">{LICENCES.gfw.name}</a> (Global Fishing Watch)</li>
+      <li><a href={LICENCES.odbl.url} rel="license noopener">{LICENCES.odbl.name}</a> (OpenCorporates)</li>
+    </ul>
+    <p><a href={`${localUrl(lang, '/learn/')}#sources`}>{t('learn.sourcesTitle')}</a></p>
+  </section>
+
+  <section class="section" aria-labelledby="corrections-title">
+    <h2 id="corrections-title">{t('legal.correctionsTitle')}</h2>
+    <p>{corPre}<a href={`mailto:${email}`}>{email}</a>{corPost}</p>
+  </section>
+
+  <section class="section" aria-labelledby="privacy-title">
+    <h2 id="privacy-title">{t('legal.privacyTitle')}</h2>
+    <ul>{translateList(lang, 'legal.privacy').map((p) => <li>{p}</li>)}</ul>
+  </section>
+</Base>

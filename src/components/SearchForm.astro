@@ -1,0 +1,15 @@
+---
+import { localUrl, translator, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+  value?: string;
+}
+const { lang, value = '' } = Astro.props;
+const t = translator(lang);
+---
+<form class="search-form" role="search" action={localUrl(lang, '/vessels/')} method="get">
+  <label class="visually-hidden" for="home-q">{t('home.searchLabel')}</label>
+  <input id="home-q" type="search" name="q" value={value} placeholder={t('home.searchPlaceholder')} autocomplete="off" />
+  <button class="btn" type="submit">{t('home.searchButton')}</button>
+</form>

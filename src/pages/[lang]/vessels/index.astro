@@ -1,0 +1,282 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Badge from '../../../components/Badge.astro';
+import { LIST_PAGE_SIZE } from '../../../config';
+import { LANG_META, langPaths, localUrl, translator, type Lang } from '../../../i18n';
+import { loadData, sortedVessels } from '../../../lib/data';
+import { formatDate } from '../../../lib/format';
+import { buildIndex, latestIndexAlert } from '../../../lib/search-index';
+import { ALERT_TYPES, ZONES } from '../../../lib/types';
+
+export function getStaticPaths() {
+  return langPaths();
+}
+
+const lang = Astro.params.lang as Lang;
+const t = translator(lang);
+const ds = await loadData();
+const index = buildIndex(ds, sortedVessels(ds));
+const firstPage = index.slice(0, LIST_PAGE_SIZE);
+const pages = Math.max(1, Math.ceil(index.length / LIST_PAGE_SIZE));
+
+const flags = [...ds.flags.values()].sort((a, b) => a.name_en.localeCompare(b.name_en));
+const years = [...new Set(ds.events.map((e) => e.start_at.slice(0, 4)))].sort().reverse();
+const resultsText = (n: number) => (n === 1 ? t('search.resultsOne') : t('search.results', { n }));
+
+const labels = {
+  intl: LANG_META[lang].intl,
+  vesselBase: localUrl(lang, '/vessels/'),
+  pageSize: LIST_PAGE_SIZE,
+  builtAt: ds.builtAt.toISOString(),
+  flags: Object.fromEntries(flags.map((f) => [f.code, f.name_en])),
+  types: Object.fromEntries(ALERT_TYPES.map((type) => [type, t(`alerts.${type}.label`)])),
+  risk: { low: t('risk.low'), watch: t('risk.watch'), high: t('risk.high') },
+  riskBadge: t('risk.badge', { level: '{level}' }),
+  demo: t('common.demoBadge'),
+  noAlert: t('search.noAlert'),
+  results: t('search.results', { n: '{n}' }),
+  resultsOne: t('search.resultsOne'),
+  noResults: t('search.noResults'),
+  prev: t('search.prev'),
+  next: t('search.next'),
+  pageOf: t('search.pageOf', { page: '{page}', pages: '{pages}' }),
+  companyMatch: t('search.companyMatch', { name: '{name}' }),
+};
+---
+<Base lang={lang} title={t('search.title')} path="/vessels/" demo={ds.isDemo} lastUpdate={ds.lastUpdate} nav="search">
+  <h1>{t('search.title')}</h1>
+  <p class="lead">{t('search.intro')}</p>
+
+  <form class="filters" id="vfilters" method="get" role="search">
+    <div class="field field-q">
+      <label for="f-q">{t('search.query')}</label>
+      <input id="f-q" name="q" type="search" autocomplete="off" placeholder={t('home.searchPlaceholder')} />
+    </div>
+    <div class="field">
+      <label for="f-flag">{t('search.flag')}</label>
+      <select id="f-flag" name="flag">
+        <option value="">{t('search.allFlags')}</option>
+        {flags.map((f) => <option value={f.code}>{f.name_en}</option>)}
+      </select>
+    </div>
+    <div class="field">
+      <label for="f-type">{t('search.alertType')}</label>
+      <select id="f-type" name="type">
+        <option value="">{t('search.allAlerts')}</option>
+        {ALERT_TYPES.map((type) => <option value={type}>{t(`alerts.${type}.label`)}</option>)}
+      </select>
+    </div>
+    <div class="field">
+      <label for="f-zone">{t('search.zone')}</label>
+      <select id="f-zone" name="zone">
+        <option value="">{t('zones.all')}</option>
+        {ZONES.map((z) => <option value={z}>{t(`zones.type.${z}`)}</option>)}
+      </select>
+    </div>
+    <div class="field">
+      <label for="f-period">{t('search.period')}</label>
+      <select id="f-period" name="period">
+        <option value="">{t('periods.all')}</option>
+        <option value="last12m">{t('periods.last12m')}</option>
+        {years.map((y) => <option value={y}>{y}</option>)}
+      </select>
+    </div>
+    <div class="actions">
+      <button class="btn" type="submit">{t('search.apply')}</button>
+      <a href={localUrl(lang, '/vessels/')} id="f-reset">{t('search.reset')}</a>
+    </div>
+  </form>
+
+  <p id="vcount" aria-live="polite"><strong>{resultsText(index.length)}</strong></p>
+  <ul class="vlist" id="vlist" data-labels={JSON.stringify(labels)}>
+    {firstPage.map((v) => {
+      const alert = latestIndexAlert(v);
+      return (
+        <li class="vrow">
+          <div>
+            <a class="vrow-name" href={localUrl(lang, `/vessels/${v.id}/`)}>{v.n}</a>
+            {v.imo && <span class="small muted"> IMO <span class="mono">{v.imo}</span></span>}
+          </div>
+          <div>{v.f ? ds.flags.get(v.f)?.name_en ?? v.f : ''}</div>
+          <div class="vrow-alert">
+            {alert ? (
+              <>
+                <Badge tone="signal">{t(`alerts.${alert[0]}.label`)}</Badge>
+                <time datetime={alert[1]}>{formatDate(alert[1], lang)}</time>
+              </>
+            ) : (
+              <span>{t('search.noAlert')}</span>
+            )}
+            <span class="expert-only"><Badge tone="ocean">{t('risk.badge', { level: t(`risk.${v.r}`) })}</Badge></span>
+          </div>
+        </li>
+      );
+    })}
+  </ul>
+  <nav class="pager" id="vpager" aria-label={t('search.page')}>
+    {pages > 1 && <span>{t('search.pageOf', { page: 1, pages })}</span>}
+  </nav>
+  <p class="small muted">{t('common.dataAttribution')}</p>
+
+  <script>
+    import {
+      filterIndex,
+      latestIndexAlert,
+      matchedCompany,
+      readFilters,
+      FILTER_KEYS,
+      type IndexEntry,
+    } from '../../../lib/search-index';
+
+    interface Labels {
+      intl: string;
+      vesselBase: string;
+      pageSize: number;
+      builtAt: string;
+      flags: Record<string, string>;
+      types: Record<string, string>;
+      risk: Record<string, string>;
+      riskBadge: string;
+      demo: string;
+      noAlert: string;
+      results: string;
+      resultsOne: string;
+      noResults: string;
+      prev: string;
+      next: string;
+      pageOf: string;
+      companyMatch: string;
+    }
+
+    const list = document.getElementById('vlist') as HTMLUListElement;
+    const form = document.getElementById('vfilters') as HTMLFormElement;
+    const count = document.getElementById('vcount') as HTMLParagraphElement;
+    const pager = document.getElementById('vpager') as HTMLElement;
+    const L = JSON.parse(list.dataset.labels ?? '{}') as Labels;
+    const dateFmt = new Intl.DateTimeFormat(L.intl, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const now = new Date(L.builtAt);
+    let index: IndexEntry[] | null = null;
+
+    const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) => {
+      const node = document.createElement(tag);
+      if (cls) node.className = cls;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    };
+    const badge = (tone: string, text: string) => {
+      const b = el('span', `badge badge-${tone}`);
+      const dot = el('span', 'badge-dot');
+      dot.setAttribute('aria-hidden', 'true');
+      b.append(dot, text);
+      return b;
+    };
+
+    function row(v: IndexEntry, q: string): HTMLLIElement {
+      const li = el('li', 'vrow');
+      const name = el('div');
+      const a = el('a', 'vrow-name', v.n);
+      a.href = `${L.vesselBase}${v.id}/`;
+      name.append(a);
+      if (v.imo) {
+        const imo = el('span', 'small muted', ' IMO ');
+        imo.append(el('span', 'mono', v.imo));
+        name.append(imo);
+      }
+      const company = matchedCompany(v, q);
+      if (company) name.append(el('div', 'small muted', L.companyMatch.replace('{name}', company)));
+      const flag = el('div', undefined, v.f ? L.flags[v.f] ?? v.f : '');
+      const alertBox = el('div', 'vrow-alert');
+      const alert = latestIndexAlert(v);
+      if (alert) {
+        const time = el('time', undefined, dateFmt.format(new Date(alert[1])));
+        time.dateTime = alert[1];
+        alertBox.append(badge('signal', L.types[alert[0]] ?? alert[0]), time);
+      } else {
+        alertBox.append(el('span', undefined, L.noAlert));
+      }
+      const risk = el('span', 'expert-only');
+      risk.append(badge('ocean', L.riskBadge.replace('{level}', L.risk[v.r])));
+      alertBox.append(risk);
+      li.append(name, flag, alertBox);
+      return li;
+    }
+
+    function render() {
+      if (!index) return;
+      const params = new URLSearchParams(location.search);
+      const filters = readFilters(params);
+      const results = filterIndex(index, filters, now);
+      const pages = Math.max(1, Math.ceil(results.length / L.pageSize));
+      const page = Math.min(Math.max(1, Number(params.get('p')) || 1), pages);
+      const slice = results.slice((page - 1) * L.pageSize, page * L.pageSize);
+
+      const strong = el('strong', undefined, results.length === 1 ? L.resultsOne : L.results.replace('{n}', String(results.length)));
+      count.replaceChildren(strong);
+      if (!results.length) count.append(el('span', 'muted', ` ${L.noResults}`));
+      list.replaceChildren(...slice.map((v) => row(v, filters.q)));
+
+      pager.replaceChildren();
+      if (pages > 1) {
+        const link = (p: number, text: string) => {
+          const a = el('a', 'btn btn-outline btn-small', text);
+          const next = new URLSearchParams(params);
+          next.set('p', String(p));
+          a.href = `?${next}`;
+          a.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            history.pushState(null, '', a.href);
+            render();
+            count.scrollIntoView({ block: 'start' });
+          });
+          return a;
+        };
+        if (page > 1) pager.append(link(page - 1, L.prev));
+        pager.append(el('span', undefined, L.pageOf.replace('{page}', String(page)).replace('{pages}', String(pages))));
+        if (page < pages) pager.append(link(page + 1, L.next));
+      }
+    }
+
+    function syncForm() {
+      const params = new URLSearchParams(location.search);
+      for (const k of FILTER_KEYS) {
+        const field = form.elements.namedItem(k) as HTMLInputElement | HTMLSelectElement | null;
+        if (field) field.value = params.get(k) ?? '';
+      }
+    }
+
+    form.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const params = new URLSearchParams();
+      for (const k of FILTER_KEYS) {
+        const field = form.elements.namedItem(k) as HTMLInputElement | HTMLSelectElement | null;
+        if (field?.value.trim()) params.set(k, field.value.trim());
+      }
+      history.pushState(null, '', params.size ? `?${params}` : location.pathname);
+      render();
+    });
+    form.addEventListener('change', (ev) => {
+      if ((ev.target as HTMLElement).tagName === 'SELECT') form.requestSubmit();
+    });
+    document.getElementById('f-reset')?.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      history.pushState(null, '', location.pathname);
+      syncForm();
+      render();
+    });
+    window.addEventListener('popstate', () => {
+      syncForm();
+      render();
+    });
+
+    syncForm();
+    fetch('/data/vessels.json')
+      .then((r) => r.json())
+      .then((data: IndexEntry[]) => {
+        index = data;
+        render();
+      })
+      .catch(() => {
+        /* the first page rendered at build time stays visible */
+      });
+  </script>
+</Base>

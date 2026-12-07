@@ -1,0 +1,194 @@
+---
+import Base from '../../layouts/Base.astro';
+import Term from '../../components/Term.astro';
+import { RANKING_LIMIT, RANKING_MIN_FLEET } from '../../config';
+import { LANG_META, langPaths, localUrl, translator, type Lang } from '../../i18n';
+import { flagName, loadData } from '../../lib/data';
+import { formatNumber } from '../../lib/format';
+import { rankStats, selectStats } from '../../lib/ranking';
+import type { RankingDimension } from '../../lib/types';
+
+export function getStaticPaths() {
+  return langPaths();
+}
+
+const lang = Astro.params.lang as Lang;
+const t = translator(lang);
+const ds = await loadData();
+
+const DIMENSIONS: RankingDimension[] = ['flag', 'company', 'owner'];
+const periods = [...new Set(ds.rankingStats.map((s) => s.period))].sort((a, b) =>
+  a === 'last12m' ? -1 : b === 'last12m' ? 1 : b.localeCompare(a),
+);
+const zones = ['all', ...['high_seas', 'eez', 'mpa', 'port'].filter((z) => ds.rankingStats.some((s) => s.zone === z))];
+
+// Compact rows: [rank, entity id, index, beacons off, hours without AIS, active vessels, vessels with a beacon off]
+type Row = [number, string, number, number, number, number, number];
+const tables: Record<string, { rows: Row[]; excluded: number }> = {};
+for (const dimension of DIMENSIONS)
+  for (const period of periods)
+    for (const zone of zones) {
+      const result = rankStats(selectStats(ds.rankingStats, { dimension, period, zone }), {
+        minFleet: RANKING_MIN_FLEET,
+        limit: RANKING_LIMIT,
+      });
+      tables[`${dimension}|${period}|${zone}`] = {
+        excluded: result.excluded,
+        rows: result.rows.map((r) => [r.rank, r.entity_id, r.index, r.ais_gaps, r.gap_hours, r.active_vessels, r.vessels_with_gaps]),
+      };
+    }
+
+const names: Record<string, string> = {};
+for (const f of ds.flags.values()) names[f.code] = flagName(ds, f.code);
+for (const c of ds.companies) names[c.id] = c.name;
+
+const initial = tables[`flag|${periods[0] ?? 'last12m'}|all`] ?? { rows: [], excluded: 0 };
+const periodLabel = (p: string) => (p === 'last12m' ? t('periods.last12m') : p);
+const labels = {
+  intl: LANG_META[lang].intl,
+  companyBase: localUrl(lang, '/companies/'),
+  indexSentence: t('rankings.indexSentence', { index: '{index}' }),
+  excluded: t('rankings.excluded', { n: '{n}' }),
+  empty: t('rankings.empty'),
+};
+---
+<Base lang={lang} title={t('rankings.title')} path="/rankings/" demo={ds.isDemo} lastUpdate={ds.lastUpdate} nav="rankings">
+  <h1>{t('rankings.title')}</h1>
+  <p class="lead">{t('rankings.intro')}</p>
+  <p class="notice">{t('rankings.notVerdict')}</p>
+
+  <div class="tabs" role="tablist" aria-label={t('rankings.title')}>
+    {DIMENSIONS.map((d, i) => (
+      <button type="button" role="tab" id={`tab-${d}`} aria-controls="ranking-panel" aria-selected={i === 0 ? 'true' : 'false'} data-dimension={d}>
+        {t(`rankings.tab_${d}`)}
+      </button>
+    ))}
+  </div>
+
+  <div class="filters">
+    <div class="field">
+      <label for="r-period">{t('rankings.period')}</label>
+      <select id="r-period">{periods.map((p) => <option value={p}>{periodLabel(p)}</option>)}</select>
+    </div>
+    <div class="field">
+      <label for="r-zone">{t('rankings.zone')}</label>
+      <select id="r-zone">{zones.map((z) => <option value={z}>{z === 'all' ? t('zones.all') : t(`zones.type.${z}`)}</option>)}</select>
+    </div>
+  </div>
+
+  <div id="ranking-panel" role="tabpanel" aria-labelledby="tab-flag">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{t('rankings.colRank')}</th>
+            <th scope="col">{t('rankings.colName')}</th>
+            <th scope="col">{t('rankings.colIndex')}</th>
+            <th scope="col">{t('rankings.colActive')}</th>
+            <th scope="col" class="expert-only">{t('rankings.colGaps')}</th>
+            <th scope="col" class="expert-only">{t('rankings.colHours')} (<Term lang={lang} term="ais" />)</th>
+            <th scope="col" class="expert-only">{t('rankings.colWithGaps')}</th>
+          </tr>
+        </thead>
+        <tbody id="ranking-body" data-tables={JSON.stringify(tables)} data-names={JSON.stringify(names)} data-labels={JSON.stringify(labels)}>
+          {initial.rows.map((r) => (
+            <tr>
+              <td>{r[0]}</td>
+              <td>{names[r[1]] ?? r[1]}</td>
+              <td>{t('rankings.indexSentence', { index: formatNumber(r[2], lang, 2, 2) })}</td>
+              <td>{formatNumber(r[5], lang)}</td>
+              <td class="expert-only">{formatNumber(r[3], lang)}</td>
+              <td class="expert-only">{formatNumber(r[4], lang, 1)}</td>
+              <td class="expert-only">{formatNumber(r[6], lang)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p id="ranking-status" class="small muted" aria-live="polite">
+      {initial.rows.length === 0 && t('rankings.empty')}
+      {initial.excluded > 0 && ` ${t('rankings.excluded', { n: initial.excluded })}`}
+    </p>
+  </div>
+
+  <p class="small">{t('rankings.minFleet', { n: RANKING_MIN_FLEET })} <a href={`${localUrl(lang, '/learn/')}#index`}>{t('common.learnMore')}</a></p>
+  <p class="small muted">{t('rankings.companyNote')}</p>
+  <p class="small muted">{t('common.dataAttribution')}</p>
+
+  <script>
+    type Row = [number, string, number, number, number, number, number];
+    interface Labels { intl: string; companyBase: string; indexSentence: string; excluded: string; empty: string }
+
+    const body = document.getElementById('ranking-body') as HTMLTableSectionElement;
+    const status = document.getElementById('ranking-status') as HTMLParagraphElement;
+    const panel = document.getElementById('ranking-panel') as HTMLElement;
+    const periodSel = document.getElementById('r-period') as HTMLSelectElement;
+    const zoneSel = document.getElementById('r-zone') as HTMLSelectElement;
+    const tabs = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const tables = JSON.parse(body.dataset.tables ?? '{}') as Record<string, { rows: Row[]; excluded: number }>;
+    const names = JSON.parse(body.dataset.names ?? '{}') as Record<string, string>;
+    const L = JSON.parse(body.dataset.labels ?? '{}') as Labels;
+    const int = new Intl.NumberFormat(L.intl);
+    const dec1 = new Intl.NumberFormat(L.intl, { maximumFractionDigits: 1 });
+    const dec2 = new Intl.NumberFormat(L.intl, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    let dimension = 'flag';
+
+    const cell = (text: string, expert = false) => {
+      const td = document.createElement('td');
+      td.textContent = text;
+      if (expert) td.className = 'expert-only';
+      return td;
+    };
+
+    function render() {
+      const table = tables[`${dimension}|${periodSel.value}|${zoneSel.value}`] ?? { rows: [], excluded: 0 };
+      body.replaceChildren(
+        ...table.rows.map((r) => {
+          const tr = document.createElement('tr');
+          const name = document.createElement('td');
+          if (dimension === 'flag') name.textContent = names[r[1]] ?? r[1];
+          else {
+            const a = document.createElement('a');
+            a.href = `${L.companyBase}${r[1]}/`;
+            a.textContent = names[r[1]] ?? r[1];
+            name.append(a);
+          }
+          tr.append(
+            cell(String(r[0])),
+            name,
+            cell(L.indexSentence.replace('{index}', dec2.format(r[2]))),
+            cell(int.format(r[5])),
+            cell(int.format(r[3]), true),
+            cell(dec1.format(r[4]), true),
+            cell(int.format(r[6]), true),
+          );
+          return tr;
+        }),
+      );
+      const parts = [];
+      if (!table.rows.length) parts.push(L.empty);
+      if (table.excluded > 0) parts.push(L.excluded.replace('{n}', String(table.excluded)));
+      status.textContent = parts.join(' ');
+    }
+
+    for (const tab of tabs) {
+      tab.addEventListener('click', () => {
+        dimension = tab.dataset.dimension ?? 'flag';
+        for (const other of tabs) other.setAttribute('aria-selected', String(other === tab));
+        panel.setAttribute('aria-labelledby', tab.id);
+        render();
+      });
+      tab.addEventListener('keydown', (ev) => {
+        const i = tabs.indexOf(tab);
+        const next = ev.key === 'ArrowRight' ? tabs[(i + 1) % tabs.length] : ev.key === 'ArrowLeft' ? tabs[(i - 1 + tabs.length) % tabs.length] : null;
+        if (next) {
+          next.focus();
+          next.click();
+        }
+      });
+    }
+    periodSel.addEventListener('change', render);
+    zoneSel.addEventListener('change', render);
+    render();
+  </script>
+</Base>

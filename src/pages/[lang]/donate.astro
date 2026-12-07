@@ -1,0 +1,39 @@
+---
+import Base from '../../layouts/Base.astro';
+import { SITE } from '../../config';
+import { langPaths, translateList, translator, type Lang } from '../../i18n';
+
+export function getStaticPaths() {
+  return langPaths();
+}
+
+const lang = Astro.params.lang as Lang;
+const t = translator(lang);
+const link = SITE.stripePaymentLink;
+---
+<Base lang={lang} title={t('donate.title')} path="/donate/" nav="donate">
+  <h1>{t('donate.title')}</h1>
+  <p class="lead">{t('donate.intro')}</p>
+
+  <div class="card">
+    {link ? (
+      <>
+        <p><a class="btn" href={link} rel="noopener">{t('donate.button')}</a></p>
+        <p class="small muted">{t('donate.secure')}</p>
+      </>
+    ) : (
+      <p>{t('donate.soon')}</p>
+    )}
+  </div>
+
+  <div class="section grid grid-2">
+    <section aria-labelledby="uses-title">
+      <h2 id="uses-title">{t('donate.usesTitle')}</h2>
+      <ul>{translateList(lang, 'donate.uses').map((u) => <li>{u}</li>)}</ul>
+    </section>
+    <section aria-labelledby="rule-title">
+      <h2 id="rule-title">{t('donate.ruleTitle')}</h2>
+      <p class="notice">{t('donate.rule')}</p>
+    </section>
+  </div>
+</Base>

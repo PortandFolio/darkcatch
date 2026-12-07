@@ -1,0 +1,113 @@
+---
+import '../styles/global.css';
+import { SITE } from '../config';
+import { LANG_META, LANGS, localUrl, translator, type Lang } from '../i18n';
+import { formatDate } from '../lib/format';
+import { LICENCES } from '../lib/csv';
+
+interface Props {
+  lang: Lang;
+  title: string;
+  description?: string;
+  /** Path without the language prefix, e.g. "/vessels/" */
+  path: string;
+  /** Show the "fictional example" banner (pages that show data) */
+  demo?: boolean;
+  lastUpdate?: string | null;
+  nav?: 'search' | 'map' | 'rankings' | 'learn' | 'donate';
+}
+
+const { lang, title, description, path, demo = false, lastUpdate = null, nav } = Astro.props;
+const t = translator(lang);
+const meta = LANG_META[lang];
+const site = Astro.site ?? new URL('https://darkcatch.org');
+const canonical = new URL(localUrl(lang, path), site).href;
+const fullTitle = title === SITE.name ? title : `${title} | ${SITE.name}`;
+const navItems = [
+  { key: 'search', href: localUrl(lang, '/vessels/') },
+  { key: 'map', href: localUrl(lang, '/map/') },
+  { key: 'rankings', href: localUrl(lang, '/rankings/') },
+  { key: 'learn', href: localUrl(lang, '/learn/') },
+] as const;
+---
+<!doctype html>
+<html lang={meta.htmlLang} dir={meta.dir}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description ?? t('meta.description')} />
+    <link rel="canonical" href={canonical} />
+    {LANGS.map((l) => <link rel="alternate" hreflang={l} href={new URL(localUrl(l, path), site).href} />)}
+    <link rel="alternate" hreflang="x-default" href={new URL(localUrl('en', path), site).href} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description ?? t('meta.description')} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL('/og.png', site).href} />
+    <meta property="og:locale" content={meta.intl.replace('-', '_')} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline>
+      try {
+        if (localStorage.getItem('dc-expert') === 'on') document.documentElement.dataset.expert = 'on';
+      } catch (e) {}
+      window.addEventListener('beforeprint', function () {
+        document.querySelectorAll('details').forEach(function (d) { d.open = true; });
+      });
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">{t('nav.skip')}</a>
+    <header class="site-header">
+      <div class="wrap header-row">
+        <a class="logo" href={localUrl(lang, '/')} aria-label={`${SITE.name}, ${t('nav.home')}`}><b>Dark</b><span>Catch</span><i aria-hidden="true"></i></a>
+        <nav class="main-nav" aria-label={t('nav.menu')}>
+          <ul>
+            {navItems.map((item) => (
+              <li><a href={item.href} aria-current={nav === item.key ? 'page' : undefined}>{t(`nav.${item.key}`)}</a></li>
+            ))}
+          </ul>
+        </nav>
+        <div class="header-tools">
+          <div class="lang-switch" role="group" aria-label={t('nav.language')}>
+            {LANGS.map((l) =>
+              l === lang ? (
+                <span lang={l} aria-current="true">{l.toUpperCase()}</span>
+              ) : (
+                <a href={localUrl(l, path)} hreflang={l} lang={l} title={t(`lang.${l}`)}>{l.toUpperCase()}</a>
+              ),
+            )}
+          </div>
+          <a class="btn btn-outline btn-small" href={localUrl(lang, '/donate/')} aria-current={nav === 'donate' ? 'page' : undefined}>{t('nav.donate')}</a>
+        </div>
+      </div>
+    </header>
+    {demo && (
+      <div class="demo-banner" role="note">
+        <p class="wrap">{t('common.demoBanner')}</p>
+      </div>
+    )}
+    <main id="main" class="wrap">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="wrap">
+        <p class="attribution">{t('common.dataAttribution')} (<a href={LICENCES.gfw.url} rel="license noopener">{LICENCES.gfw.name}</a>)</p>
+        <p>{t('common.footerTagline')} {lastUpdate && t('common.updated', { date: formatDate(lastUpdate, lang) })}</p>
+        <nav aria-label={t('nav.menu')}>
+          <ul>
+            <li><a href={localUrl(lang, '/about/')}>{t('common.about')}</a></li>
+            <li><a href={localUrl(lang, '/learn/')}>{t('nav.learn')}</a></li>
+            <li><a href={localUrl(lang, '/legal/')}>{t('common.legal')}</a></li>
+            <li><a href={localUrl(lang, '/donate/')}>{t('nav.donate')}</a></li>
+            <li><a href={`mailto:${SITE.contactEmail}`}>{t('common.contact')}</a></li>
+            <li><a href={SITE.repoUrl} rel="noopener">{t('common.sourceCode')}</a></li>
+          </ul>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

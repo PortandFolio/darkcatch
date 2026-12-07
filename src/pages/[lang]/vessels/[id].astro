@@ -1,0 +1,176 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Badge from '../../../components/Badge.astro';
+import Breadcrumb from '../../../components/Breadcrumb.astro';
+import ExpertToggle from '../../../components/ExpertToggle.astro';
+import FactItem from '../../../components/FactItem.astro';
+import Term from '../../../components/Term.astro';
+import { SITE } from '../../../config';
+import { LANGS, localUrl, translator, type Lang } from '../../../i18n';
+import { isAlert } from '../../../lib/alerts';
+import { flagName, loadData, vesselEvents, vesselRisk, vesselSources } from '../../../lib/data';
+import { durationMeaning, formatDate, formatHours, formatNumber } from '../../../lib/format';
+
+export async function getStaticPaths() {
+  const ds = await loadData();
+  return LANGS.flatMap((lang) => ds.vessels.map((v) => ({ params: { lang, id: v.id } })));
+}
+
+const lang = Astro.params.lang as Lang;
+const id = Astro.params.id as string;
+const t = translator(lang);
+const ds = await loadData();
+const v = ds.vesselById.get(id)!;
+const name = v.name ?? v.imo ?? v.mmsi ?? id;
+
+const events = vesselEvents(ds, id);
+const alerts = events.filter((e) => isAlert(e.type));
+const gaps = alerts.filter((e) => e.type === 'ais_gap');
+const gapHours = gaps.reduce((sum, e) => sum + (e.duration_h ?? 0), 0);
+const risk = vesselRisk(ds, id);
+const history = ds.historyByVessel.get(id) ?? [];
+const links = ds.linksByVessel.get(id) ?? [];
+const corrections = ds.correctionsByVessel.get(id) ?? [];
+const sources = vesselSources(ds, id);
+
+const site = Astro.site ?? new URL('https://darkcatch.org');
+const pageUrl = new URL(localUrl(lang, `/vessels/${id}/`), site).href;
+const reportHref = `mailto:${SITE.contactEmail}?subject=${encodeURIComponent(t('common.reportSubject', { name }))}&body=${encodeURIComponent(t('common.reportBody', { url: pageUrl }))}`;
+
+let summary: string;
+if (alerts.length === 0) summary = t('vessel.summaryNone');
+else if (alerts.length === 1) summary = t('vessel.summaryOneAlert', { date: formatDate(alerts[0].start_at, lang) });
+else summary = t('vessel.summaryAlerts', { n: alerts.length, date: formatDate(alerts[alerts.length - 1].start_at, lang) });
+
+let gapSummary = '';
+if (gaps.length === 1) gapSummary = t('vessel.summaryOneGap', { hours: formatHours(gapHours, t, lang), meaning: durationMeaning(gapHours, t) });
+else if (gaps.length > 1)
+  gapSummary = t('vessel.summaryGaps', { count: gaps.length, hours: formatHours(gapHours, t, lang), meaning: durationMeaning(gapHours, t) });
+
+const period = (from: string | null, to: string | null) =>
+  `${from ? formatDate(from, lang, 'short') : '…'} → ${to ? formatDate(to, lang, 'short') : t('vessel.historyNow')}`;
+---
+<Base lang={lang} title={name} path={`/vessels/${id}/`} demo={v.is_demo} lastUpdate={ds.lastUpdate} nav="search"
+  description={`${name}. ${summary}`}>
+  <Breadcrumb
+    label={t('common.breadcrumb')}
+    items={[{ label: t('nav.home'), href: localUrl(lang, '/') }, { label: t('vessel.vessels'), href: localUrl(lang, '/vessels/') }, { label: name }]}
+  />
+
+  <h1>{name} {v.is_demo && <Badge tone="demo">{t('common.demoBadge')}</Badge>}</h1>
+  <p class="muted">
+    {v.flag_code && <>{flagName(ds, v.flag_code)} (<Term lang={lang} term="flag" label={t('vessel.flag').toLowerCase()} />)</>}
+    {v.vessel_type && <> · {t(`vesselTypes.${v.vessel_type}`)}</>}
+    {v.imo && <> · <Term lang={lang} term="imo" /> <span class="mono">{v.imo}</span></>}
+  </p>
+
+  <p>
+    <Badge tone="ocean">{t('risk.badge', { level: t(`risk.${risk.level}`) })}</Badge>
+    {risk.officialList && <> <Badge tone="signal">{t('risk.officialList')}</Badge></>}
+    <span class="small muted"> {t('risk.note')} <a href={`${localUrl(lang, '/learn/')}#score`}>{t('risk.method')}</a></span>
+  </p>
+
+  <div class="card card-mist">
+    <p><strong>{summary}</strong></p>
+    {gapSummary && <p>{gapSummary}</p>}
+    <p class="small muted">{t('common.notProof')}</p>
+  </div>
+
+  <div class="actions no-print">
+    <a class="btn btn-outline btn-small" href={`/data/vessels/${id}.csv`} download>{t('common.downloadCsv')}</a>
+    <button class="btn btn-outline btn-small" type="button" onclick="window.print()">{t('common.print')}</button>
+    <a class="btn btn-outline btn-small" href={reportHref}>{t('common.reportError')}</a>
+    <ExpertToggle lang={lang} />
+  </div>
+
+  <section class="section" aria-labelledby="timeline-title">
+    <h2 id="timeline-title">{t('vessel.timeline')}</h2>
+    <p class="muted">{t('vessel.timelineIntro')}</p>
+    <ul class="facts">
+      {events.map((e) => <FactItem ds={ds} event={e} lang={lang} />)}
+    </ul>
+  </section>
+
+  <div class="section grid grid-2">
+    <section aria-labelledby="identity-title">
+      <h2 id="identity-title">{t('vessel.identity')}</h2>
+      <dl class="kv">
+        <dt><Term lang={lang} term="imo" label={t('vessel.imo')} /></dt><dd class="mono">{v.imo ?? t('common.notDocumented')}</dd>
+        <dt><Term lang={lang} term="mmsi" label={t('vessel.mmsi')} /></dt><dd class="mono">{v.mmsi ?? t('common.notDocumented')}</dd>
+        {v.callsign && <><dt>{t('vessel.callsign')}</dt><dd class="mono">{v.callsign}</dd></>}
+        <dt>{t('vessel.flag')}</dt><dd>{flagName(ds, v.flag_code) || t('common.notDocumented')}</dd>
+        {v.vessel_type && <><dt>{t('vessel.type')}</dt><dd>{t(`vesselTypes.${v.vessel_type}`)}</dd></>}
+        {v.length_m !== null && <><dt>{t('vessel.length')}</dt><dd>{t('vessel.lengthValue', { n: formatNumber(v.length_m, lang, 1) })}</dd></>}
+        {v.first_seen && <><dt>{t('vessel.firstSeen')}</dt><dd>{formatDate(v.first_seen, lang)}</dd></>}
+        {v.last_seen && <><dt>{t('vessel.lastSeen')}</dt><dd>{formatDate(v.last_seen, lang)}</dd></>}
+        {v.gfw_id && <><dt class="expert-only">{t('vessel.gfwId')}</dt><dd class="expert-only mono">{v.gfw_id}</dd></>}
+      </dl>
+    </section>
+
+    <section aria-labelledby="companies-title">
+      <h2 id="companies-title">{t('vessel.companies')}</h2>
+      {links.length === 0 ? (
+        <p class="muted">{t('vessel.companiesNone')}</p>
+      ) : (
+        <ul>
+          {links.map((l) => {
+            const c = ds.companyById.get(l.company_id);
+            return c && (
+              <li>
+                <strong>{t(`roles.${l.role}`)}</strong>{' '}
+                <a href={localUrl(lang, `/companies/${c.id}/`)}>{c.name}</a>
+                {c.opencorporates_url && <> (<a href={c.opencorporates_url} rel="noopener">{t('common.fromOpenCorporates')}</a>)</>}
+                <br />
+                <span class="small muted">
+                  {period(l.valid_from, l.valid_to)} · {t('common.sourceLine', { source: l.source })}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  </div>
+
+  {history.length > 0 && (
+    <section class="section" aria-labelledby="history-title">
+      <h2 id="history-title">{t('vessel.history')}</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th scope="col">{t('vessel.historyName')}</th><th scope="col">{t('vessel.historyFlag')}</th><th scope="col">{t('vessel.historyPeriod')}</th><th scope="col" class="expert-only">{t('common.source')}</th></tr>
+          </thead>
+          <tbody>
+            {history.map((h) => (
+              <tr>
+                <td>{h.name}</td>
+                <td>{flagName(ds, h.flag_code)}</td>
+                <td>{period(h.valid_from, h.valid_to)}</td>
+                <td class="expert-only">{h.source_url ? <a href={h.source_url} rel="noopener">{h.source}</a> : h.source}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )}
+
+  {corrections.length > 0 && (
+    <section class="section" aria-labelledby="corrections-title">
+      <h2 id="corrections-title">{t('vessel.corrections')}</h2>
+      <ul>
+        {corrections.map((c) => <li>{t('vessel.correctionLine', { date: formatDate(c.corrected_at, lang), reason: c.reason })}</li>)}
+      </ul>
+    </section>
+  )}
+
+  <section class="section" aria-labelledby="sources-title">
+    <h2 id="sources-title">{t('vessel.sources')}</h2>
+    <ul>
+      {sources.map((s) => <li>{s.url ? <a href={s.url} rel="noopener">{s.source}</a> : s.source}</li>)}
+    </ul>
+    <p class="notice small">{t('common.dossierNote')}</p>
+    <p class="small muted">{t('common.dataAttribution')}</p>
+    <p class="no-print"><a href={localUrl(lang, '/vessels/')}>{t('common.backToSearch')}</a></p>
+  </section>
+</Base>

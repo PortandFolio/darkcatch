@@ -1,0 +1,8 @@
+---
+// One badge per alert. "signal" (orange dot) is reserved for alerts.
+interface Props {
+  tone?: 'signal' | 'muted' | 'ocean' | 'demo';
+}
+const { tone = 'signal' } = Astro.props;
+---
+<span class={`badge badge-${tone}`}><span class="badge-dot" aria-hidden="true"></span><slot /></span>

@@ -1,0 +1,28 @@
+{
+  "name": "darkcatch",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "description": "DarkCatch: documented suspicious behaviour of fishing vessels, from public data.",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "vitest run",
+    "check": "astro check",
+    "seed:demo": "node scripts/generate-demo-seed.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "astro": "^7.4.14",
+    "maplibre-gl": "^6.21.0",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  },
+  "devDependencies": {
+    "@types/geojson": "^7946.0.16",
+    "@types/topojson-client": "^3.1.5",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

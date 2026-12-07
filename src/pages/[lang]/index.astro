@@ -1,0 +1,158 @@
+---
+import Base from '../../layouts/Base.astro';
+import Badge from '../../components/Badge.astro';
+import FactItem from '../../components/FactItem.astro';
+import SearchForm from '../../components/SearchForm.astro';
+import Term from '../../components/Term.astro';
+import WorldMap from '../../components/WorldMap.astro';
+import { RANKING_MIN_FLEET } from '../../config';
+import { langPaths, localUrl, translator, type Lang } from '../../i18n';
+import { factSentence, isAlert } from '../../lib/alerts';
+import { counters, featuredVessel, flagName, loadData, vesselEvents } from '../../lib/data';
+import { formatDate, formatNumber } from '../../lib/format';
+import { rankStats, selectStats } from '../../lib/ranking';
+
+export function getStaticPaths() {
+  return langPaths();
+}
+
+const lang = Astro.params.lang as Lang;
+const t = translator(lang);
+const ds = await loadData();
+
+const c = counters(ds);
+const featured = featuredVessel(ds);
+const featuredFacts = featured ? vesselEvents(ds, featured.id).filter((e) => isAlert(e.type)).slice(0, 3) : [];
+const topFlags = rankStats(selectStats(ds.rankingStats, { dimension: 'flag', period: 'last12m', zone: 'all' }), {
+  minFleet: RANKING_MIN_FLEET,
+  limit: 3,
+}).rows;
+const latest = ds.events.filter((e) => isAlert(e.type)).slice(0, 5);
+const nameOf = (id: string | null) => (id ? ds.vesselById.get(id)?.name ?? undefined : undefined);
+---
+<Base lang={lang} title={t('home.title')} path="/" demo={ds.isDemo} lastUpdate={ds.lastUpdate}>
+  <section class="hero">
+    <h1>{t('home.hero')}</h1>
+    <p class="lead">{t('home.heroSub')}</p>
+    <SearchForm lang={lang} />
+  </section>
+
+  <section class="section" aria-labelledby="counters-title">
+    <h2 id="counters-title">{t('home.countersTitle')}</h2>
+    <ul class="grid grid-3" role="list" style="list-style:none;padding:0">
+      <li class="card">
+        <span class="counter"><span class="counter-dot" aria-hidden="true"></span>{formatNumber(c.gaps, lang)}</span>
+        {t('home.counterGaps')}
+      </li>
+      <li class="card">
+        <span class="counter"><span class="counter-dot" aria-hidden="true"></span>{formatNumber(c.encounters, lang)}</span>
+        {t('home.counterEncounters')}
+      </li>
+      <li class="card">
+        <span class="counter"><span class="counter-dot" aria-hidden="true"></span>{formatNumber(c.sar, lang)}</span>
+        {t('home.counterSar')}
+      </li>
+    </ul>
+    <p class="small muted">{t('common.notProof')}</p>
+  </section>
+
+  <section class="section" aria-labelledby="how-title">
+    <h2 id="how-title">{t('home.howTitle')}</h2>
+    <ol class="steps grid grid-3">
+      <li>
+        <svg viewBox="0 0 72 72" aria-hidden="true">
+          <path d="M16 46h40l-6 9H22z" fill="#0C4A6E" />
+          <path d="M34 46V24l12 14H34" fill="#5C6B76" />
+          <path d="M44 20a10 10 0 0 1 8 8M44 13a17 17 0 0 1 15 15" stroke="#0C4A6E" stroke-width="3" fill="none" stroke-linecap="round" />
+        </svg>
+        <div>
+          <h3>{t('home.how1Title')}</h3>
+          <p>{t('home.how1Text')} <Term lang={lang} term="ais" /></p>
+        </div>
+      </li>
+      <li>
+        <svg viewBox="0 0 72 72" aria-hidden="true">
+          <rect x="29" y="14" width="14" height="14" rx="2" fill="#0C4A6E" transform="rotate(45 36 21)" />
+          <path d="M18 12l9 9M45 30l9 9" stroke="#5C6B76" stroke-width="5" stroke-linecap="round" />
+          <path d="M30 42l-10 16M42 42l10 16" stroke="#0C4A6E" stroke-width="2" stroke-dasharray="3 3" />
+          <circle cx="36" cy="58" r="5" fill="#E07A2F" />
+        </svg>
+        <div>
+          <h3>{t('home.how2Title')}</h3>
+          <p>{t('home.how2Text')} <Term lang={lang} term="sar" /></p>
+        </div>
+      </li>
+      <li>
+        <svg viewBox="0 0 72 72" aria-hidden="true">
+          <rect x="18" y="12" width="36" height="48" rx="3" fill="#FFFFFF" stroke="#0C4A6E" stroke-width="2" />
+          <circle cx="26" cy="24" r="3" fill="#E07A2F" />
+          <path d="M32 24h15M26 36h21M26 46h21" stroke="#5C6B76" stroke-width="3" stroke-linecap="round" />
+        </svg>
+        <div>
+          <h3>{t('home.how3Title')}</h3>
+          <p>{t('home.how3Text')}</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  {featured && (
+    <section class="section" aria-labelledby="example-title">
+      <h2 id="example-title">{t('home.exampleTitle')}</h2>
+      <article class="card">
+        <p class="fact-head">
+          <strong class="vrow-name">{featured.name}</strong>
+          {featured.is_demo && <Badge tone="demo">{t('common.demoBadge')}</Badge>}
+        </p>
+        <p class="muted small">
+          {flagName(ds, featured.flag_code)}
+          {featured.vessel_type && <> · {t(`vesselTypes.${featured.vessel_type}`)}</>}
+          {featured.imo && <> · IMO <span class="mono">{featured.imo}</span></>}
+        </p>
+        <ul class="facts">
+          {featuredFacts.map((e) => (
+            <li class="fact">
+              <p class="fact-head">
+                <Badge tone="signal">{t(`alerts.${e.type}.label`)}</Badge>
+                <time datetime={e.start_at}>{formatDate(e.start_at, lang)}</time>
+              </p>
+              <p class="fact-sentence">{factSentence(e, { t, lang, otherVesselName: nameOf(e.other_vessel_id) })}</p>
+            </li>
+          ))}
+        </ul>
+        <p class="actions"><a class="btn" href={localUrl(lang, `/vessels/${featured.id}/`)}>{t('home.exampleCta')}</a></p>
+      </article>
+    </section>
+  )}
+
+  <div class="section grid grid-2">
+    <section aria-labelledby="rankings-title" class="card card-mist">
+      <h2 id="rankings-title">{t('home.rankingsTitle')}</h2>
+      <p>{t('home.rankingsText')}</p>
+      {topFlags.length > 0 && (
+        <ol>
+          {topFlags.map((r) => (
+            <li>
+              <strong>{flagName(ds, r.entity_id)}</strong>{' '}
+              <span class="muted">({t('rankings.indexSentence', { index: formatNumber(r.index, lang, 2, 2) })})</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      <p><a class="btn btn-outline" href={localUrl(lang, '/rankings/')}>{t('home.rankingsCta')}</a></p>
+    </section>
+    <section aria-labelledby="map-title">
+      <h2 id="map-title">{t('home.mapTitle')}</h2>
+      <WorldMap lang={lang} />
+      <p><a href={localUrl(lang, '/map/')}>{t('home.mapCta')}</a></p>
+    </section>
+  </div>
+
+  <section class="section" aria-labelledby="latest-title">
+    <h2 id="latest-title">{t('home.latestTitle')}</h2>
+    <ul class="facts">
+      {latest.map((e) => <FactItem ds={ds} event={e} lang={lang} showVessel />)}
+    </ul>
+    <p class="small muted">{t('common.dataAttribution')}</p>
+  </section>
+</Base>

@@ -1,0 +1,114 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Badge from '../../../components/Badge.astro';
+import Breadcrumb from '../../../components/Breadcrumb.astro';
+import { SITE } from '../../../config';
+import { LANGS, localUrl, translator, type Lang } from '../../../i18n';
+import { flagName, latestAlert, loadData } from '../../../lib/data';
+import { formatDate } from '../../../lib/format';
+
+export async function getStaticPaths() {
+  const ds = await loadData();
+  return LANGS.flatMap((lang) => ds.companies.map((c) => ({ params: { lang, id: c.id } })));
+}
+
+const lang = Astro.params.lang as Lang;
+const id = Astro.params.id as string;
+const t = translator(lang);
+const ds = await loadData();
+const c = ds.companyById.get(id)!;
+
+const fleet = (ds.linksByCompany.get(id) ?? [])
+  .map((l) => ({ link: l, vessel: ds.vesselById.get(l.vessel_id) }))
+  .filter((x) => x.vessel)
+  .sort((a, b) => (a.vessel!.name ?? '').localeCompare(b.vessel!.name ?? ''));
+const companyLinks = (ds.companyLinksByCompany.get(id) ?? []).map((l) => ({
+  link: l,
+  other: ds.companyById.get(l.company_a === id ? l.company_b : l.company_a),
+}));
+
+const site = Astro.site ?? new URL('https://darkcatch.org');
+const pageUrl = new URL(localUrl(lang, `/companies/${id}/`), site).href;
+const reportHref = `mailto:${SITE.contactEmail}?subject=${encodeURIComponent(t('common.reportSubject', { name: c.name }))}&body=${encodeURIComponent(t('common.reportBody', { url: pageUrl }))}`;
+const period = (from: string | null, to: string | null) =>
+  `${from ? formatDate(from, lang, 'short') : '…'} → ${to ? formatDate(to, lang, 'short') : t('vessel.historyNow')}`;
+---
+<Base lang={lang} title={c.name} path={`/companies/${id}/`} demo={c.is_demo} lastUpdate={ds.lastUpdate} nav="search">
+  <Breadcrumb
+    label={t('common.breadcrumb')}
+    items={[{ label: t('nav.home'), href: localUrl(lang, '/') }, { label: t('company.companies') }, { label: c.name }]}
+  />
+
+  <h1>{c.name} {c.is_demo && <Badge tone="demo">{t('common.demoBadge')}</Badge>}</h1>
+  <dl class="kv">
+    {c.jurisdiction && <><dt>{t('company.jurisdiction')}</dt><dd>{c.jurisdiction}</dd></>}
+    {c.registry_id && <><dt>{t('company.registryId')}</dt><dd class="mono">{c.registry_id}</dd></>}
+    {c.address && <><dt>{t('company.address')}</dt><dd>{c.address}</dd></>}
+    <dt>{t('common.source')}</dt>
+    <dd>
+      {c.source_url ? <a href={c.source_url} rel="noopener">{c.source}</a> : c.source}
+      {c.opencorporates_url && <> · <a href={c.opencorporates_url} rel="noopener">{t('common.fromOpenCorporates')}</a></>}
+    </dd>
+  </dl>
+
+  <div class="actions no-print">
+    <a class="btn btn-outline btn-small" href={`/data/companies/${id}.csv`} download>{t('common.downloadCsv')}</a>
+    <button class="btn btn-outline btn-small" type="button" onclick="window.print()">{t('common.print')}</button>
+    <a class="btn btn-outline btn-small" href={reportHref}>{t('common.reportError')}</a>
+  </div>
+
+  <section class="section" aria-labelledby="fleet-title">
+    <h2 id="fleet-title">{t('company.fleet')}</h2>
+    <p class="muted">{t('company.fleetIntro')}</p>
+    {fleet.length === 0 ? (
+      <p>{t('company.fleetNone')}</p>
+    ) : (
+      <ul class="vlist">
+        {fleet.map(({ link, vessel }) => {
+          const alert = latestAlert(ds, vessel!.id);
+          return (
+            <li class="vrow">
+              <div>
+                <a class="vrow-name" href={localUrl(lang, `/vessels/${vessel!.id}/`)}>{vessel!.name}</a>
+                <div class="small muted">{t(`roles.${link.role}`)} · {period(link.valid_from, link.valid_to)}</div>
+              </div>
+              <div>{flagName(ds, vessel!.flag_code)}</div>
+              <div class="vrow-alert">
+                {alert ? (
+                  <><Badge tone="signal">{t(`alerts.${alert.type}.label`)}</Badge><time datetime={alert.start_at}>{formatDate(alert.start_at, lang)}</time></>
+                ) : (
+                  <span>{t('search.noAlert')}</span>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    )}
+  </section>
+
+  <section class="section" aria-labelledby="links-title">
+    <h2 id="links-title">{t('company.links')}</h2>
+    {companyLinks.length === 0 ? (
+      <p class="muted">{t('company.linksNone')}</p>
+    ) : (
+      <ul class="facts">
+        {companyLinks.map(({ link, other }) => (
+          <li class="fact">
+            <div class="fact-head">
+              <Badge tone="ocean">{t(`linkTypes.${link.link_type ?? 'other'}`)}</Badge>
+            </div>
+            {other && <p class="fact-vessel"><a href={localUrl(lang, `/companies/${other.id}/`)}>{other.name}</a></p>}
+            <p class="fact-sentence"><span class="muted">{t('company.evidence')}</span> {link.evidence}</p>
+            <p class="fact-meta">
+              <span>{t('common.sourceLine', { source: link.source })}{link.source_url && <> <a href={link.source_url} rel="noopener">{link.source_url}</a></>}</span>
+            </p>
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+
+  <p class="notice small">{t('common.dossierNote')}</p>
+  <p class="small muted">{t('common.notProof')} {t('common.dataAttribution')}</p>
+</Base>

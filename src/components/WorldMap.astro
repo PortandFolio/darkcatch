@@ -1,0 +1,129 @@
+---
+// MapLibre map, loaded only when it scrolls into view (text first, map after).
+// Self-hosted coastlines (Natural Earth) on the "Mer claire" sea colour: no third-party tiles.
+import { ALERT_TYPES } from '../lib/types';
+import { localUrl, translator, type Lang } from '../i18n';
+import { LANG_META } from '../i18n';
+
+interface Props {
+  lang: Lang;
+  full?: boolean;
+}
+const { lang, full = false } = Astro.props;
+const t = translator(lang);
+const labels = {
+  intl: LANG_META[lang].intl,
+  open: t('map.open'),
+  attribution: t('map.attribution'),
+  vesselBase: localUrl(lang, '/vessels/'),
+  types: Object.fromEntries(ALERT_TYPES.map((type) => [type, t(`alerts.${type}.label`)])),
+};
+---
+<div class:list={['map', { 'map-full': full }]} data-map data-labels={JSON.stringify(labels)} role="region" aria-label={t('map.label')}>
+  <p class="map-status">{t('map.loading')}</p>
+  <noscript><p class="map-status">{t('map.noScript')}</p></noscript>
+</div>
+<ul class="map-legend">
+  <li class="is-alert">{t('map.legendAlert')}</li>
+  <li>{t('map.legendContext')}</li>
+</ul>
+
+<script>
+  interface Labels {
+    intl: string;
+    open: string;
+    attribution: string;
+    vesselBase: string;
+    types: Record<string, string>;
+  }
+
+  async function load(el: HTMLElement) {
+    const [lib, worker] = await Promise.all([
+      import('maplibre-gl'),
+      // MapLibre 6 looks for its worker next to its own file, which bundling moves: give the emitted URL.
+      import('maplibre-gl/dist/maplibre-gl-worker.mjs?url'),
+      import('maplibre-gl/dist/maplibre-gl.css'),
+    ]);
+    const maplibregl = (lib as unknown as { default?: typeof lib }).default ?? lib;
+    maplibregl.setWorkerUrl(worker.default);
+    const labels = JSON.parse(el.dataset.labels ?? '{}') as Labels;
+    el.querySelector('.map-status')?.remove();
+
+    const map = new maplibregl.Map({
+      container: el,
+      attributionControl: false,
+      center: [10, 5],
+      zoom: 0.6,
+      minZoom: 0,
+      maxZoom: 7,
+      dragRotate: false,
+      style: {
+        version: 8,
+        sources: {
+          land: { type: 'geojson', data: '/data/land.geojson' },
+          facts: { type: 'geojson', data: '/data/events.geojson' },
+        },
+        layers: [
+          { id: 'sea', type: 'background', paint: { 'background-color': '#D7E6EF' } },
+          { id: 'land', type: 'fill', source: 'land', paint: { 'fill-color': '#F4F6F8' } },
+          { id: 'coast', type: 'line', source: 'land', paint: { 'line-color': '#C3CDD5', 'line-width': 0.6 } },
+          {
+            id: 'facts',
+            type: 'circle',
+            source: 'facts',
+            paint: {
+              'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, 3.5, 6, 7],
+              'circle-color': ['case', ['==', ['get', 't'], 'port_visit'], '#5C6B76', '#E07A2F'],
+              'circle-stroke-color': '#FFFFFF',
+              'circle-stroke-width': 1,
+              'circle-opacity': 0.9,
+            },
+          },
+        ],
+      },
+    });
+    map.touchZoomRotate.disableRotation();
+    map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: labels.attribution }));
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }));
+
+    const dateFormat = new Intl.DateTimeFormat(labels.intl, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    map.on('click', 'facts', (ev) => {
+      const feature = ev.features?.[0];
+      if (!feature || feature.geometry.type !== 'Point') return;
+      const p = feature.properties as { i: number; v: string; n: string; t: string; d: string };
+      // Built with DOM nodes (textContent), never innerHTML.
+      const box = document.createElement('div');
+      const name = document.createElement('strong');
+      name.textContent = p.n;
+      const what = document.createElement('div');
+      what.textContent = `${labels.types[p.t] ?? p.t}, ${dateFormat.format(new Date(p.d))}`;
+      const link = document.createElement('a');
+      link.href = `${labels.vesselBase}${p.v}/#fact-${p.i}`;
+      link.textContent = labels.open;
+      box.append(name, what, link);
+      new maplibregl.Popup({ closeButton: true, maxWidth: '18rem' })
+        .setLngLat(feature.geometry.coordinates as [number, number])
+        .setDOMContent(box)
+        .addTo(map);
+    });
+    map.on('mouseenter', 'facts', () => (map.getCanvas().style.cursor = 'pointer'));
+    map.on('mouseleave', 'facts', () => (map.getCanvas().style.cursor = ''));
+  }
+
+  const maps = document.querySelectorAll<HTMLElement>('[data-map]');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          io.unobserve(entry.target);
+          load(entry.target as HTMLElement);
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    maps.forEach((el) => io.observe(el));
+  } else {
+    maps.forEach((el) => load(el));
+  }
+</script>

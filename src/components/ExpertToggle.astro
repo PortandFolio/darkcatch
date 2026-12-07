@@ -1,0 +1,35 @@
+---
+// "Expert mode": shows coordinates, UTC times, identifiers and raw sources everywhere.
+// The choice is kept in localStorage (a preference, not tracking).
+import { translator, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+const t = translator(Astro.props.lang);
+---
+<label class="expert-toggle no-print" title={t('common.expertHint')}>
+  <input type="checkbox" data-expert-toggle />
+  <span>{t('common.expertMode')}</span>
+</label>
+
+<script>
+  const root = document.documentElement;
+  const openDetails = (open: boolean) =>
+    document.querySelectorAll<HTMLDetailsElement>('details.fact-details').forEach((d) => (d.open = open));
+
+  for (const box of document.querySelectorAll<HTMLInputElement>('[data-expert-toggle]')) {
+    box.checked = root.dataset.expert === 'on';
+    box.addEventListener('change', () => {
+      if (box.checked) root.dataset.expert = 'on';
+      else delete root.dataset.expert;
+      try {
+        localStorage.setItem('dc-expert', box.checked ? 'on' : 'off');
+      } catch {
+        /* storage unavailable: the toggle still works for this page */
+      }
+      openDetails(box.checked);
+    });
+  }
+  if (root.dataset.expert === 'on') openDetails(true);
+</script>

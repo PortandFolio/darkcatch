@@ -1,0 +1,15 @@
+---
+// A technical word explained on tap, click or keyboard (native popover, no JavaScript needed).
+import { localUrl, translator, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+  term: string;
+  label?: string;
+}
+
+const { lang, term, label } = Astro.props;
+const t = translator(lang);
+const id = `term-${term}-${Math.random().toString(36).slice(2, 8)}`;
+---
+<button type="button" class="term" popovertarget={id}>{label ?? t(`terms.${term}.label`)}</button><span id={id} popover class="term-pop" role="note"><strong>{t(`terms.${term}.label`)}</strong>{t(`terms.${term}.definition`)} <a href={localUrl(lang, `/learn/#term-${term}`)}>{t('common.glossary')}</a></span>

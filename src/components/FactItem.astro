@@ -1,0 +1,61 @@
+---
+// One documented fact. Simple view: badge, date, one sentence, what it does not prove, source.
+// Details (always in the HTML, folded): coordinates, UTC times, identifiers, raw source, confidence.
+import Badge from './Badge.astro';
+import { localUrl, translator, type Lang } from '../i18n';
+import { factSentence, isAlert } from '../lib/alerts';
+import { flagName, type Dataset } from '../lib/data';
+import { formatCoords, formatDate, formatNumber, formatUtc } from '../lib/format';
+import type { VesselEvent } from '../lib/types';
+
+interface Props {
+  ds: Dataset;
+  event: VesselEvent;
+  lang: Lang;
+  /** In lists mixing vessels (home page), show the vessel name and do not set the anchor id */
+  showVessel?: boolean;
+}
+
+const { ds, event: e, lang, showVessel = false } = Astro.props;
+const t = translator(lang);
+const vessel = ds.vesselById.get(e.vessel_id);
+const other = e.other_vessel_id ? ds.vesselById.get(e.other_vessel_id) : undefined;
+const sentence = factSentence(e, { t, lang, otherVesselName: other?.name });
+const permalink = localUrl(lang, `/vessels/${e.vessel_id}/#fact-${e.id}`);
+const [sourcePre, sourcePost] = t('common.sourceLine', { source: '\u0000' }).split('\u0000');
+const extra = Object.entries(e.details ?? {})
+  .map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`)
+  .join(' · ');
+---
+<li class="fact" id={showVessel ? undefined : `fact-${e.id}`}>
+  <div class="fact-head">
+    <Badge tone={isAlert(e.type) ? 'signal' : 'muted'}>{t(`alerts.${e.type}.label`)}</Badge>
+    <time datetime={e.start_at}>{formatDate(e.start_at, lang)}</time>
+  </div>
+  {showVessel && vessel && (
+    <p class="fact-vessel">
+      <a href={localUrl(lang, `/vessels/${vessel.id}/`)}>{vessel.name}</a>
+      <span class="muted small"> {flagName(ds, vessel.flag_code)}</span>
+    </p>
+  )}
+  <p class="fact-sentence">{sentence}</p>
+  <p class="fact-meta">
+    <span>{t(`alerts.${e.type}.caveat`)}</span>
+    <span>{sourcePre}{e.source_url ? <a href={e.source_url} rel="noopener">{e.source}</a> : e.source}{sourcePost}</span>
+  </p>
+  <details class="fact-details">
+    <summary>{t('common.details')}</summary>
+    <dl class="kv">
+      {e.lat !== null && e.lon !== null && (<><dt>{t('vessel.position')}</dt><dd class="mono">{formatCoords(e.lat, e.lon)}</dd></>)}
+      <dt>{t('vessel.start')}</dt><dd class="mono">{formatUtc(e.start_at)}</dd>
+      {e.end_at && (<><dt>{t('vessel.end')}</dt><dd class="mono">{formatUtc(e.end_at)}</dd></>)}
+      {e.duration_h !== null && (<><dt>{t('vessel.exactDuration')}</dt><dd class="mono">{formatNumber(e.duration_h, lang, 1)} h</dd></>)}
+      {other && (<><dt>{t('vessel.otherVessel')}</dt><dd><a href={localUrl(lang, `/vessels/${other.id}/`)}>{other.name}</a></dd></>)}
+      {e.confidence && (<><dt>{t('vessel.confidence')}</dt><dd>{t(`confidence.${e.confidence}`)}</dd></>)}
+      <dt>{t('vessel.eventId')}</dt><dd class="mono">{e.gfw_event_id ?? e.id}</dd>
+      <dt>{t('vessel.rawSource')}</dt><dd>{e.source}{e.source_url && (<> <a class="mono" href={e.source_url} rel="noopener">{e.source_url}</a></>)}</dd>
+      {extra && (<><dt>{t('vessel.otherData')}</dt><dd class="mono">{extra}</dd></>)}
+      <dt>{t('common.permalink')}</dt><dd><a class="mono" href={permalink}>#fact-{e.id}</a></dd>
+    </dl>
+  </details>
+</li>

@@ -1,0 +1,21 @@
+---
+import Base from '../../layouts/Base.astro';
+import WorldMap from '../../components/WorldMap.astro';
+import { MAP_WINDOW_MONTHS } from '../../config';
+import { langPaths, translator, type Lang } from '../../i18n';
+import { loadData } from '../../lib/data';
+
+export function getStaticPaths() {
+  return langPaths();
+}
+
+const lang = Astro.params.lang as Lang;
+const t = translator(lang);
+const ds = await loadData();
+---
+<Base lang={lang} title={t('map.title')} path="/map/" demo={ds.isDemo} lastUpdate={ds.lastUpdate} nav="map">
+  <h1>{t('map.title')}</h1>
+  <p class="lead">{t('map.intro').replace('24', String(MAP_WINDOW_MONTHS))}</p>
+  <WorldMap lang={lang} full />
+  <p class="small muted">{t('common.notProof')} {t('map.attribution')}</p>
+</Base>

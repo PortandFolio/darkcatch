@@ -1,0 +1,33 @@
+---
+// Bilingual not-found page: served for any unknown URL, whatever the language.
+import '../styles/global.css';
+import { LANGS, localUrl, translator } from '../i18n';
+
+const texts = LANGS.map((lang) => ({ lang, t: translator(lang) }));
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{texts.map(({ t }) => t('notFound.title')).join(' / ')} | DarkCatch</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap header-row">
+        <a class="logo" href="/" aria-label="DarkCatch"><b>Dark</b><span>Catch</span><i aria-hidden="true"></i></a>
+      </div>
+    </header>
+    <main id="main" class="wrap">
+      {texts.map(({ lang, t }) => (
+        <section class="section" lang={lang}>
+          <h1>{t('notFound.title')}</h1>
+          <p>{t('notFound.text')}</p>
+          <p><a class="btn btn-outline" href={localUrl(lang, '/')}>{t('notFound.back')}</a></p>
+        </section>
+      ))}
+    </main>
+  </body>
+</html>

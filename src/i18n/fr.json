@@ -1,0 +1,517 @@
+{
+  "meta": {
+    "siteName": "DarkCatch",
+    "description": "DarkCatch montre quand des bateaux de pêche coupent leur balise, se rencontrent en mer ou figurent sur des listes noires officielles, avec les sources. Gratuit, indépendant, sans publicité."
+  },
+  "lang": {
+    "en": "English",
+    "fr": "Français"
+  },
+  "nav": {
+    "search": "Rechercher",
+    "map": "Carte",
+    "rankings": "Classements",
+    "learn": "Comprendre",
+    "donate": "Faire un don",
+    "home": "Accueil",
+    "skip": "Aller au contenu",
+    "menu": "Menu principal",
+    "language": "Langue"
+  },
+  "common": {
+    "dataAttribution": "Données : Global Fishing Watch",
+    "demoBadge": "Exemple fictif",
+    "demoBanner": "Exemple fictif : les navires, sociétés et faits affichés sur ce site sont inventés pour montrer son fonctionnement. La vraie collecte de données n’a pas encore commencé.",
+    "source": "Source",
+    "sourceLine": "Source : {source}",
+    "details": "Détails",
+    "expertMode": "Mode expert",
+    "expertHint": "Affiche les coordonnées, les heures UTC, les identifiants et les sources brutes.",
+    "reportError": "Signaler une erreur",
+    "reportSubject": "[DarkCatch] Signalement d’erreur : {name}",
+    "reportBody": "Page : {url}\n\nCe qui est faux :\n\nVotre source (si vous en avez une) :\n",
+    "downloadCsv": "Télécharger les faits (CSV)",
+    "print": "Imprimer ou enregistrer en PDF",
+    "permalink": "Lien permanent vers ce fait",
+    "backToSearch": "Retour à la recherche",
+    "updated": "Données mises à jour le {date}",
+    "notDocumented": "Non documenté",
+    "glossary": "Voir le glossaire",
+    "learnMore": "En savoir plus",
+    "notProof": "Un fait ne prouve pas une pêche illégale.",
+    "dossierNote": "Pour les autorités et les organisations : le fichier CSV et la page imprimée contiennent tous les faits, avec heures UTC, coordonnées et sources.",
+    "footerTagline": "Des faits documentés, jamais des accusations.",
+    "about": "À propos",
+    "legal": "Mentions légales et confidentialité",
+    "contact": "Contact",
+    "sourceCode": "Code source",
+    "breadcrumb": "Fil d’Ariane",
+    "toc": "Sur cette page",
+    "licence": "Licence",
+    "fromOpenCorporates": "from OpenCorporates"
+  },
+  "terms": {
+    "ais": {
+      "label": "AIS",
+      "definition": "Système d’identification automatique : une balise qui émet l’identité et la position du navire toutes les quelques secondes."
+    },
+    "imo": {
+      "label": "Numéro IMO",
+      "definition": "Un numéro unique à 7 chiffres attribué à un navire pour toute sa vie, même s’il change de nom ou de pavillon."
+    },
+    "mmsi": {
+      "label": "Numéro MMSI",
+      "definition": "Un numéro à 9 chiffres utilisé par la balise AIS. Il peut changer quand le navire change de pavillon."
+    },
+    "flag": {
+      "label": "Pavillon",
+      "definition": "Le pays où le navire est immatriculé. Ses lois s’appliquent à bord."
+    },
+    "eez": {
+      "label": "ZEE",
+      "definition": "Zone économique exclusive : l’espace marin, jusqu’à 200 milles nautiques des côtes, où un pays contrôle la pêche."
+    },
+    "mpa": {
+      "label": "Aire marine protégée",
+      "definition": "Une zone de mer où les activités humaines, dont la pêche, sont limitées par des règles particulières."
+    },
+    "sar": {
+      "label": "SAR",
+      "definition": "Radar à synthèse d’ouverture : des images satellite qui montrent les navires de jour comme de nuit, même à travers les nuages."
+    },
+    "transshipment": {
+      "label": "Transbordement",
+      "definition": "Transfert de poisson ou de marchandises d’un navire à un autre en mer, souvent vers un cargo frigorifique."
+    },
+    "iuu": {
+      "label": "Pêche INN",
+      "definition": "Pêche illicite, non déclarée et non réglementée."
+    },
+    "rfmo": {
+      "label": "ORGP",
+      "definition": "Organisation régionale de gestion des pêches : un organisme international qui fixe les règles de pêche d’une zone océanique et peut inscrire des navires INN sur une liste."
+    },
+    "viirs": {
+      "label": "VIIRS",
+      "definition": "Un capteur satellite qui détecte les lumières la nuit, dont les puissantes lampes utilisées par certains bateaux de pêche."
+    },
+    "carrier": {
+      "label": "Cargo frigorifique",
+      "definition": "Un navire qui collecte le poisson des bateaux de pêche, en mer ou au port."
+    }
+  },
+  "zones": {
+    "all": "Toutes les zones",
+    "type": {
+      "high_seas": "Haute mer",
+      "eez": "Zones économiques exclusives",
+      "mpa": "Aires marines protégées",
+      "port": "Ports",
+      "unknown": "Zone inconnue"
+    },
+    "phrase": {
+      "high_seas": "en haute mer",
+      "eez": "dans une zone économique exclusive",
+      "eez_named": "dans une zone économique exclusive ({name})",
+      "mpa": "dans une aire marine protégée",
+      "mpa_named": "dans une aire marine protégée ({name})",
+      "port": "au port",
+      "port_named": "au port ({name})"
+    }
+  },
+  "alerts": {
+    "ais_gap": {
+      "label": "Balise coupée",
+      "caveat": "Une panne ou une zone sans couverture restent possibles.",
+      "definition": "La balise AIS du navire a cessé d’émettre alors qu’il était en mer, puis a émis de nouveau plus tard.",
+      "sentence": "Balise coupée pendant {duration} {where}."
+    },
+    "encounter": {
+      "label": "Rencontre en mer",
+      "caveat": "N’établit pas un transfert illicite.",
+      "definition": "Deux navires sont restés très proches l’un de l’autre en mer pendant plusieurs heures, à faible vitesse. C’est ainsi que du poisson ou des marchandises peuvent être transférés (transbordement).",
+      "sentence": "Rencontre en mer avec {other} pendant {duration} {where}."
+    },
+    "loitering": {
+      "label": "Stationnement prolongé",
+      "caveat": "Une explication licite reste possible.",
+      "definition": "Un navire, souvent un cargo frigorifique, est resté presque immobile en mer pendant longtemps. Il peut attendre un autre navire.",
+      "sentence": "Presque immobile pendant {duration} {where}."
+    },
+    "port_visit": {
+      "label": "Visite de port",
+      "caveat": "Contexte, pas une alerte à elle seule.",
+      "definition": "Le navire est entré dans un port. Utile pour savoir où le poisson a pu être débarqué.",
+      "sentence": "Visite de port : {port}."
+    },
+    "sar_no_ais": {
+      "label": "Radar sans AIS",
+      "caveat": "Identification parfois incertaine.",
+      "definition": "Une image radar satellite montre un navire là où aucune balise AIS n’émettait. Le navire est rapproché d’une identité connue quand c’est possible.",
+      "sentence": "Repéré par radar satellite sans balise correspondante {where}."
+    },
+    "iuu_listing": {
+      "label": "Liste noire officielle",
+      "caveat": "Organisation et date citées.",
+      "definition": "Le navire figure sur une liste de navires de pêche illicite, non déclarée et non réglementée (INN) publiée par une organisation régionale de pêche.",
+      "sentence": "Inscrit comme navire de pêche INN par {org}."
+    },
+    "mpa_activity": {
+      "label": "Pêche apparente en aire marine protégée",
+      "caveat": "Le règlement de l’aire peut autoriser certaines pêches.",
+      "definition": "La trajectoire du navire montre une activité de pêche apparente à l’intérieur d’une aire marine protégée. La pêche est estimée à partir des mouvements du navire : elle est apparente, pas certaine.",
+      "sentence": "Activité de pêche apparente pendant {duration} {where}."
+    },
+    "foreign_eez": {
+      "label": "Navire étranger dans une ZEE",
+      "caveat": "Un accord de pêche peut l’autoriser.",
+      "definition": "Un navire était présent dans la zone économique exclusive d’un autre pays que celui de son pavillon.",
+      "sentence": "Présent pendant {duration} {where}."
+    },
+    "flag_hopping": {
+      "label": "Changements fréquents de pavillon ou de nom",
+      "caveat": "Peut avoir une raison commerciale.",
+      "definition": "Le navire a changé plusieurs fois de pavillon ou de nom en quelques années (seuil : 3 changements en 5 ans).",
+      "sentence": "{changes} changements de pavillon ou de nom en {years} ans."
+    },
+    "ais_spoofing": {
+      "label": "Identité AIS incohérente",
+      "caveat": "Peut venir d’une erreur de saisie.",
+      "definition": "L’identité émise par la balise est incohérente : même MMSI utilisé par deux navires, MMSI invalide, ou vitesse ou position physiquement impossible.",
+      "sentence": "Identité AIS incohérente : {reason}.",
+      "reasons": {
+        "shared_mmsi": "le même numéro MMSI est utilisé par un autre navire",
+        "invalid_mmsi": "numéro MMSI invalide",
+        "impossible_track": "vitesse ou position impossible",
+        "unknown": "détails dans la source"
+      }
+    },
+    "night_lights": {
+      "label": "Lumières de pêche de nuit (VIIRS)",
+      "caveat": "Détection satellite, identification incertaine.",
+      "definition": "Un satellite (VIIRS) a détecté de fortes lumières en mer la nuit, comme celles utilisées par certaines flottes de pêche.",
+      "sentence": "Fortes lumières détectées de nuit par satellite {where}, compatibles avec une pêche apparente."
+    },
+    "port_detention": {
+      "label": "Immobilisation au port",
+      "caveat": "Source : Paris MoU ou Tokyo MoU.",
+      "definition": "Le contrôle de l’État du port a immobilisé le navire à cause de défauts constatés à bord.",
+      "sentence": "Immobilisé au port ({port}), signalé par {org}."
+    },
+    "sanction": {
+      "label": "Navire ou société sous sanctions",
+      "caveat": "Liste officielle (UE, OFAC) citée.",
+      "definition": "Le navire ou une société liée figure sur une liste officielle de sanctions.",
+      "sentence": "Inscrit sur une liste de sanctions ({org})."
+    }
+  },
+  "facts": {
+    "anotherVessel": "un autre navire",
+    "anOrganisation": "une organisation publique"
+  },
+  "duration": {
+    "hours": "{n} h",
+    "withMeaning": "{hours} (soit {meaning})",
+    "lessThanHalfDay": "moins d’une demi-journée",
+    "lessThanOneDay": "moins d’une journée",
+    "oneDay": "une journée",
+    "moreThanOneDay": "plus d’une journée",
+    "oneAndHalfDays": "une journée et demie",
+    "moreThanOneAndHalfDays": "plus d’une journée et demie",
+    "nDays": "{n} jours",
+    "moreThanNDays": "plus de {n} jours",
+    "nAndHalfDays": "{n} jours et demi",
+    "moreThanNAndHalfDays": "plus de {n} jours et demi",
+    "nWeeks": "{n} semaines",
+    "moreThanNWeeks": "plus de {n} semaines",
+    "moreThanNMonths": "plus de {n} mois"
+  },
+  "risk": {
+    "label": "Score de tri",
+    "low": "Faible",
+    "watch": "À surveiller",
+    "high": "Élevé",
+    "note": "Sert à trier les navires. Ce n’est pas un verdict.",
+    "officialList": "Sur une liste officielle",
+    "method": "Comment il est calculé",
+    "badge": "Score de tri : {level}"
+  },
+  "confidence": {
+    "low": "Faible",
+    "medium": "Moyenne",
+    "high": "Élevée"
+  },
+  "vesselTypes": {
+    "trawler": "Chalutier",
+    "longliner": "Palangrier",
+    "purse_seiner": "Senneur",
+    "squid_jigger": "Turluttier (calmar)",
+    "carrier": "Cargo frigorifique",
+    "fishing": "Navire de pêche",
+    "other": "Autre"
+  },
+  "roles": {
+    "owner": "Propriétaire",
+    "operator": "Opérateur",
+    "manager": "Gestionnaire",
+    "other": "Autre lien"
+  },
+  "linkTypes": {
+    "same_address": "Même adresse enregistrée",
+    "same_officer": "Même dirigeant",
+    "parent": "Société mère",
+    "leak_record": "Même fiche dans des documents divulgués",
+    "other": "Autre lien"
+  },
+  "periods": {
+    "last12m": "12 derniers mois",
+    "all": "Toutes les périodes"
+  },
+  "home": {
+    "title": "Les bateaux de pêche qui disparaissent",
+    "hero": "Certains bateaux de pêche coupent leur balise pour disparaître. DarkCatch montre où et quand.",
+    "heroSub": "Gratuit et indépendant. Chaque fait vient de données publiques, avec sa source et sa date.",
+    "searchLabel": "Rechercher un navire ou une société",
+    "searchPlaceholder": "Nom, IMO, MMSI ou société",
+    "searchButton": "Rechercher",
+    "howTitle": "Comment ça marche",
+    "how1Title": "Les bateaux émettent leur position",
+    "how1Text": "La plupart des grands navires portent une balise, appelée AIS, qui émet leur position toutes les quelques secondes.",
+    "how2Title": "Des satellites repèrent ceux qui disparaissent",
+    "how2Text": "Quand une balise se tait, ou qu’un satellite radar voit un navire sans balise, c’est enregistré.",
+    "how3Title": "DarkCatch rassemble les faits",
+    "how3Text": "Nous rassemblons ces faits pour chaque navire, avec leurs sources. Un fait seul ne prouve pas une pêche illégale.",
+    "countersTitle": "Sur les 12 derniers mois",
+    "counterGaps": "balises coupées en mer",
+    "counterEncounters": "rencontres entre navires en mer",
+    "counterSar": "navires vus au radar sans balise",
+    "exampleTitle": "Un exemple de ce que vous trouverez",
+    "exampleCta": "Ouvrir la fiche de ce navire",
+    "rankingsTitle": "Classements",
+    "rankingsText": "Quels pavillons et quelles sociétés coupent le plus leurs balises, par navire ?",
+    "rankingsCta": "Voir les classements",
+    "mapTitle": "Carte des faits récents",
+    "mapCta": "Ouvrir la carte complète",
+    "latestTitle": "Derniers faits documentés"
+  },
+  "search": {
+    "title": "Rechercher un navire",
+    "intro": "Filtrez les navires par pavillon, type d’alerte, zone ou période. Chaque ligne montre la dernière alerte documentée.",
+    "query": "Nom, IMO, MMSI ou société",
+    "flag": "Pavillon",
+    "allFlags": "Tous les pavillons",
+    "alertType": "Type d’alerte",
+    "allAlerts": "Toutes les alertes",
+    "zone": "Zone",
+    "period": "Période",
+    "apply": "Appliquer",
+    "reset": "Effacer les filtres",
+    "results": "{n} navires",
+    "resultsOne": "1 navire",
+    "noResults": "Aucun navire ne correspond à ces filtres.",
+    "colVessel": "Navire",
+    "colFlag": "Pavillon",
+    "colLastAlert": "Dernière alerte",
+    "noAlert": "Aucune alerte, contexte seulement",
+    "prev": "Précédent",
+    "next": "Suivant",
+    "pageOf": "Page {page} sur {pages}",
+    "companyMatch": "Société liée : {name}",
+    "page": "Page"
+  },
+  "vessel": {
+    "vessels": "Navires",
+    "identity": "Identité",
+    "imo": "Numéro IMO",
+    "mmsi": "Numéro MMSI",
+    "callsign": "Indicatif d’appel",
+    "flag": "Pavillon",
+    "type": "Type",
+    "length": "Longueur",
+    "lengthValue": "{n} m",
+    "firstSeen": "Vu pour la première fois",
+    "lastSeen": "Vu pour la dernière fois",
+    "gfwId": "Identifiant Global Fishing Watch",
+    "summaryAlerts": "{n} alertes documentées depuis le {date}.",
+    "summaryOneAlert": "1 alerte documentée, le {date}.",
+    "summaryNone": "Aucune alerte documentée. Seuls des faits de contexte, comme des visites de port, sont enregistrés.",
+    "summaryGaps": "Balise coupée {count} fois, {hours} au total (soit {meaning}).",
+    "timeline": "Faits documentés",
+    "timelineIntro": "Du plus récent au plus ancien. Chaque fait indique sa source et ce qu’il ne prouve pas.",
+    "history": "Historique des pavillons et des noms",
+    "historyName": "Nom",
+    "historyFlag": "Pavillon",
+    "historyPeriod": "Période",
+    "historyNow": "aujourd’hui",
+    "companies": "Propriétaire et opérateur",
+    "companiesNone": "Aucun propriétaire ni opérateur documenté par une source publique pour l’instant.",
+    "sources": "Sources",
+    "otherVessel": "Autre navire",
+    "position": "Position",
+    "start": "Début (UTC)",
+    "end": "Fin (UTC)",
+    "exactDuration": "Durée exacte",
+    "eventId": "Identifiant du fait",
+    "confidence": "Niveau de confiance de la détection",
+    "rawSource": "Source brute",
+    "otherData": "Autres données",
+    "corrections": "Corrections",
+    "correctionLine": "{date} : {reason}",
+    "summaryOneGap": "Balise coupée une fois, pendant {hours} (soit {meaning})."
+  },
+  "company": {
+    "companies": "Sociétés",
+    "jurisdiction": "Juridiction",
+    "registryId": "Numéro au registre",
+    "address": "Adresse",
+    "fleet": "Flotte liée",
+    "fleetIntro": "Navires liés à cette société par une source publique.",
+    "fleetNone": "Aucun navire lié pour l’instant.",
+    "role": "Rôle",
+    "links": "Liens documentés avec d’autres sociétés",
+    "linksNone": "Aucun lien documenté avec une autre société.",
+    "evidence": "Élément documenté"
+  },
+  "rankings": {
+    "title": "Classements",
+    "intro": "Quels pavillons, quelles sociétés et quels propriétaires coupent le plus leurs balises, par navire actif ? Diviser par le nombre de navires actifs permet de comparer équitablement les grandes et les petites flottes.",
+    "notVerdict": "Un rang élevé décrit des faits documentés. Il ne prouve pas une pêche illégale.",
+    "tab_flag": "Pays (pavillons)",
+    "tab_company": "Entreprises",
+    "tab_owner": "Propriétaires",
+    "period": "Période",
+    "zone": "Zone",
+    "colRank": "Rang",
+    "colName": "Nom",
+    "colIndex": "Coupures par navire",
+    "colGaps": "Balises coupées",
+    "colHours": "Heures sans AIS",
+    "colActive": "Navires actifs",
+    "colWithGaps": "Navires avec une coupure",
+    "indexSentence": "{index} par navire actif",
+    "activeSentence": "{n} navires actifs",
+    "minFleet": "Seules les entités avec au moins {n} navires actifs sont classées, pour éviter des rangs trompeurs sur de très petites flottes.",
+    "excluded": "Écartés pour cette sélection : {n}.",
+    "empty": "Aucune donnée pour cette sélection.",
+    "companyNote": "Entreprises : opérateurs et gestionnaires. Propriétaires : propriétaires enregistrés. Une société n’apparaît que si une source publique documente le lien."
+  },
+  "map": {
+    "title": "Carte",
+    "intro": "Chaque point est un fait documenté des 24 derniers mois. Les points orange sont des alertes, les points gris des visites de port. Sélectionnez un point pour voir le navire.",
+    "loading": "Chargement de la carte",
+    "noScript": "La carte a besoin de JavaScript. Les mêmes faits sont listés sur chaque fiche navire.",
+    "legendAlert": "Alerte",
+    "legendContext": "Visite de port (contexte)",
+    "open": "Ouvrir la fiche du navire",
+    "label": "Carte du monde des faits documentés",
+    "attribution": "Côtes : Natural Earth. Données : Global Fishing Watch"
+  },
+  "learn": {
+    "title": "Comprendre",
+    "intro": "Définitions, méthode et limites, expliquées simplement. Les organisations et les autorités trouveront ici chaque seuil.",
+    "glossaryTitle": "Glossaire",
+    "alertsTitle": "Ce que signifie chaque alerte, et ce qu’elle ne prouve pas",
+    "alertDoesNotProve": "Ne prouve pas :",
+    "indexTitle": "Comment l’indice de classement est calculé",
+    "index": [
+      "Pour chaque pavillon, société ou propriétaire, nous comptons les balises coupées (trous AIS) sur la période choisie, et les navires actifs : les navires avec au moins un fait enregistré sur cette période.",
+      "Indice = balises coupées ÷ navires actifs. Exemple : 21 balises coupées pour 50 navires actifs donnent 0,42 par navire.",
+      "Seules les entités avec au moins {minFleet} navires actifs sont classées. Le pavillon retenu est celui que le navire portait au moment de chaque fait. Les sociétés ne sont comptées que pendant la période du lien documenté."
+    ],
+    "scoreTitle": "Comment fonctionne le score de tri",
+    "score": [
+      "Chaque navire reçoit un score de tri : faible, à surveiller ou élevé. Il sert à trier les listes. Ce n’est pas un verdict.",
+      "Nous additionnons des points pour chaque fait des {months} derniers mois, selon le tableau ci-dessous. Un même type de fait apporte au plus {cap} points.",
+      "{watch} points ou plus : à surveiller. {high} points ou plus : élevé. Un navire actuellement inscrit sur une liste officielle (INN ou sanctions) est toujours élevé."
+    ],
+    "scoreType": "Fait",
+    "scorePoints": "Points",
+    "limitsTitle": "Limites",
+    "limits": [
+      "Une balise peut s’arrêter à cause d’une panne, d’une mauvaise couverture satellite ou d’une zone très fréquentée. Une coupure est un fait à regarder, pas une preuve.",
+      "Global Fishing Watch estime l’activité de pêche à partir des mouvements des navires. Nous la qualifions toujours de pêche apparente, jamais de certaine.",
+      "Tous les navires ne portent pas d’AIS, et les règles dépendent de la taille et du pavillon. Les petits navires sont souvent invisibles.",
+      "Les détections par radar satellite et par lumières n’identifient pas toujours le navire avec certitude. Le niveau de confiance est affiché en mode expert.",
+      "Les données peuvent être incomplètes ou contenir des erreurs. Signalez-les : chaque correction reste tracée."
+    ],
+    "sourcesTitle": "Sources",
+    "sources": [
+      "Global Fishing Watch : identités des navires, trous AIS, rencontres, stationnements, visites de port, détections radar.",
+      "Companies House (Royaume-Uni) : sociétés, dirigeants et bénéficiaires effectifs.",
+      "ICIJ Offshore Leaks : liens entre sociétés offshore et personnes.",
+      "OpenCorporates : sociétés dans plus de 140 pays, seulement si l’accès à l’API est accordé. Chaque fiche de société issue d’OpenCorporates renvoie vers sa page sur leur site.",
+      "Equasis : propriétaire et gestionnaire par numéro IMO, consultation manuelle uniquement.",
+      "Organisations régionales de gestion des pêches : listes officielles de navires INN, avec organisation et date.",
+      "Protected Planet (WDPA) et Marine Regions : aires marines protégées et zones économiques exclusives.",
+      "Natural Earth : côtes de la carte."
+    ],
+    "correctionsTitle": "Corrections",
+    "corrections": "Si un fait est faux, utilisez le lien « Signaler une erreur » de la page. Nous vérifions chaque demande et corrigeons rapidement. Chaque correction reste visible, avec sa date et sa raison.",
+    "scoreOfficial": "Élevé tant que le navire est inscrit",
+    "licenceTitle": "Licences et attribution",
+    "licenceGfw": "Les données de Global Fishing Watch sont utilisées sous licence {licence} : usage non commercial, avec attribution.",
+    "licenceOc": "Les données de sociétés issues d’OpenCorporates sont utilisées sous {licence}. Toute base qui les combine avec nos données est republiée sous la même licence.",
+    "licenceCsv": "Les exports CSV reprennent ces attributions dans leurs colonnes source et licence."
+  },
+  "donate": {
+    "title": "Faire un don",
+    "intro": "DarkCatch est gratuit, sans publicité et sans abonnement. Il est financé uniquement par des dons.",
+    "usesTitle": "À quoi servent les dons",
+    "uses": [
+      "Hébergement et base de données",
+      "Nom de domaine",
+      "Frais techniques",
+      "Conseil juridique si nécessaire"
+    ],
+    "ruleTitle": "Notre règle",
+    "rule": "Un don n’influence jamais le contenu. Aucun donateur ne peut ajouter, retirer ou modifier un fait ou un classement.",
+    "button": "Faire un don avec Stripe",
+    "soon": "Les dons en ligne ouvrent bientôt. Merci de votre patience.",
+    "secure": "Paiement géré par Stripe. DarkCatch ne voit jamais les données de votre carte."
+  },
+  "about": {
+    "title": "À propos",
+    "genesisTitle": "D’où vient l’idée",
+    "genesis": "L’idée de DarkCatch est née du visionnage de la série documentaire Blue Planet III (BBC). Nous avons voulu rendre les données publiques sur la pêche en mer lisibles par tous.",
+    "missionTitle": "Mission",
+    "mission": [
+      "Rassembler en un seul endroit les faits documentés sur le comportement des navires de pêche, avec leurs sources.",
+      "Les expliquer simplement, pour tous, et les rendre utiles aux ONG, journalistes, chercheurs et autorités."
+    ],
+    "principlesTitle": "Principes",
+    "principles": [
+      "Des faits, jamais des accusations. Un fait ou un rang ne prouve pas une pêche illégale.",
+      "Chaque fait affiche sa source et sa date.",
+      "Un nom de propriétaire ou de société n’apparaît que si une source publique le documente.",
+      "Des corrections rapides et visibles.",
+      "Gratuit, sans publicité, sans pistage, financé uniquement par des dons."
+    ],
+    "teamTitle": "Équipe",
+    "team": "DarkCatch est créé par Simon, comme projet indépendant et non commercial."
+  },
+  "legal": {
+    "title": "Mentions légales et confidentialité",
+    "publisherTitle": "Éditeur",
+    "publisher": "Éditeur : {name}. Contact : {email}.",
+    "hostingTitle": "Hébergement",
+    "hosting": "Site hébergé par Netlify, Inc. (San Francisco, États-Unis). Base de données hébergée par Supabase.",
+    "natureTitle": "Nature des informations",
+    "nature": "Le site présente des faits documentés issus de sources publiques. Un fait ou un rang ne prouve pas une pêche illégale. Les noms de propriétaires et de sociétés n’apparaissent que lorsqu’une source publique citée les documente.",
+    "attributionTitle": "Données et attribution",
+    "attribution": "Données d’activité des navires : Global Fishing Watch, licence CC BY-NC 4.0 (usage non commercial, avec attribution). Données de sociétés issues d’OpenCorporates, le cas échéant : Open Database License (ODbL). Les autres sources sont listées sur la page Comprendre.",
+    "correctionsTitle": "Procédure de correction",
+    "corrections": "Pour signaler une erreur, écrivez à {email} avec le lien de la page et, si possible, votre source. Nous vérifions chaque demande et corrigeons rapidement. Chaque correction reste tracée, avec sa date et sa raison.",
+    "privacyTitle": "Confidentialité",
+    "privacy": [
+      "Pas de cookies, pas de publicité, pas de pistage et pas de statistiques de visite.",
+      "Notre hébergeur conserve des journaux techniques (comme les adresses IP et les pages demandées) pour la sécurité, pendant une durée limitée.",
+      "Si vous nous écrivez, votre adresse email sert uniquement à vous répondre. Vous pouvez demander sa suppression à tout moment.",
+      "Règles applicables : loi fédérale suisse sur la protection des données (LPD) et règlement général européen sur la protection des données (RGPD)."
+    ]
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "text": "Cette page n’existe pas ou a été déplacée.",
+    "back": "Retour à l’accueil"
+  }
+}

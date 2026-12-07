@@ -1,0 +1,517 @@
+{
+  "meta": {
+    "siteName": "DarkCatch",
+    "description": "DarkCatch shows when fishing vessels switch off their tracking beacon, meet at sea or appear on official blacklists, with sources. Free, independent, no ads."
+  },
+  "lang": {
+    "en": "English",
+    "fr": "Français"
+  },
+  "nav": {
+    "search": "Search",
+    "map": "Map",
+    "rankings": "Rankings",
+    "learn": "Understand",
+    "donate": "Donate",
+    "home": "Home",
+    "skip": "Skip to content",
+    "menu": "Main menu",
+    "language": "Language"
+  },
+  "common": {
+    "dataAttribution": "Data: Global Fishing Watch",
+    "demoBadge": "Fictional example",
+    "demoBanner": "Fictional example: the vessels, companies and facts shown on this site are invented to demonstrate how it works. Real data collection has not started yet.",
+    "source": "Source",
+    "sourceLine": "Source: {source}",
+    "details": "Details",
+    "expertMode": "Expert mode",
+    "expertHint": "Shows coordinates, UTC times, identifiers and raw sources.",
+    "reportError": "Report an error",
+    "reportSubject": "[DarkCatch] Error report: {name}",
+    "reportBody": "Page: {url}\n\nWhat is wrong:\n\nYour source (if any):\n",
+    "downloadCsv": "Download the facts (CSV)",
+    "print": "Print or save as PDF",
+    "permalink": "Permanent link to this fact",
+    "backToSearch": "Back to search",
+    "updated": "Data updated on {date}",
+    "notDocumented": "Not documented",
+    "glossary": "See the glossary",
+    "learnMore": "Learn more",
+    "notProof": "A fact does not prove illegal fishing.",
+    "dossierNote": "For authorities and organisations: the CSV file and the printed page contain every fact with UTC times, coordinates and sources.",
+    "footerTagline": "Documented facts, never accusations.",
+    "about": "About",
+    "legal": "Legal notice and privacy",
+    "contact": "Contact",
+    "sourceCode": "Source code",
+    "breadcrumb": "Breadcrumb",
+    "toc": "On this page",
+    "licence": "Licence",
+    "fromOpenCorporates": "from OpenCorporates"
+  },
+  "terms": {
+    "ais": {
+      "label": "AIS",
+      "definition": "Automatic Identification System: a beacon that broadcasts a vessel's identity and position every few seconds."
+    },
+    "imo": {
+      "label": "IMO number",
+      "definition": "A unique 7-digit number given to a ship for its whole life, even if it changes name or flag."
+    },
+    "mmsi": {
+      "label": "MMSI number",
+      "definition": "A 9-digit number used by the AIS beacon. It can change when the vessel changes flag."
+    },
+    "flag": {
+      "label": "Flag",
+      "definition": "The country where the vessel is registered. Its laws apply on board."
+    },
+    "eez": {
+      "label": "EEZ",
+      "definition": "Exclusive economic zone: the sea area, up to 200 nautical miles from the coast, where a country controls fishing."
+    },
+    "mpa": {
+      "label": "Marine protected area",
+      "definition": "A sea area where human activities, including fishing, are limited by specific rules."
+    },
+    "sar": {
+      "label": "SAR",
+      "definition": "Synthetic aperture radar: satellite images that show vessels day and night, even through clouds."
+    },
+    "transshipment": {
+      "label": "Transshipment",
+      "definition": "Transfer of catch or cargo from one vessel to another at sea, often to a refrigerated carrier."
+    },
+    "iuu": {
+      "label": "IUU fishing",
+      "definition": "Illegal, unreported and unregulated fishing."
+    },
+    "rfmo": {
+      "label": "RFMO",
+      "definition": "Regional fisheries management organisation: an international body that sets fishing rules for an ocean area and can list IUU vessels."
+    },
+    "viirs": {
+      "label": "VIIRS",
+      "definition": "A satellite sensor that detects lights at night, including the bright lamps used by some fishing vessels."
+    },
+    "carrier": {
+      "label": "Carrier",
+      "definition": "A refrigerated cargo vessel that collects catch from fishing vessels at sea or in port."
+    }
+  },
+  "zones": {
+    "all": "All areas",
+    "type": {
+      "high_seas": "High seas",
+      "eez": "Exclusive economic zones",
+      "mpa": "Marine protected areas",
+      "port": "Ports",
+      "unknown": "Unknown area"
+    },
+    "phrase": {
+      "high_seas": "on the high seas",
+      "eez": "in an exclusive economic zone",
+      "eez_named": "in an exclusive economic zone ({name})",
+      "mpa": "in a marine protected area",
+      "mpa_named": "in a marine protected area ({name})",
+      "port": "in port",
+      "port_named": "in port ({name})"
+    }
+  },
+  "alerts": {
+    "ais_gap": {
+      "label": "Beacon switched off",
+      "caveat": "A breakdown or an area without coverage remain possible.",
+      "definition": "The vessel's AIS beacon stopped transmitting while it was at sea, then transmitted again later.",
+      "sentence": "Beacon off for {duration} {where}."
+    },
+    "encounter": {
+      "label": "Encounter at sea",
+      "caveat": "This does not establish an illicit transfer.",
+      "definition": "Two vessels stayed very close to each other at sea for several hours, at low speed. This is how catch or cargo can be transferred (transshipment).",
+      "sentence": "Encounter at sea with {other} for {duration} {where}."
+    },
+    "loitering": {
+      "label": "Prolonged loitering",
+      "caveat": "A lawful explanation remains possible.",
+      "definition": "A vessel, often a carrier, stayed almost still at sea for a long time. It may be waiting for another vessel.",
+      "sentence": "Stayed almost still for {duration} {where}."
+    },
+    "port_visit": {
+      "label": "Port visit",
+      "caveat": "Context only, not an alert on its own.",
+      "definition": "The vessel entered a port. Useful to know where catch may have been landed.",
+      "sentence": "Port visit: {port}."
+    },
+    "sar_no_ais": {
+      "label": "Radar without AIS",
+      "caveat": "Identification is sometimes uncertain.",
+      "definition": "A satellite radar image shows a vessel where no AIS beacon was transmitting. The vessel is matched to a known identity when possible.",
+      "sentence": "Seen by satellite radar with no matching beacon {where}."
+    },
+    "iuu_listing": {
+      "label": "Official blacklist",
+      "caveat": "The organisation and the date are cited.",
+      "definition": "The vessel appears on a list of illegal, unreported and unregulated (IUU) fishing vessels published by a regional fisheries organisation.",
+      "sentence": "Listed as an IUU fishing vessel by {org}."
+    },
+    "mpa_activity": {
+      "label": "Apparent fishing in a marine protected area",
+      "caveat": "The rules of the area may allow some fishing.",
+      "definition": "The vessel's track shows apparent fishing activity inside a marine protected area. Fishing is estimated from vessel movements: it is apparent, not certain.",
+      "sentence": "Apparent fishing activity for {duration} {where}."
+    },
+    "foreign_eez": {
+      "label": "Foreign vessel in an EEZ",
+      "caveat": "A fishing agreement may allow it.",
+      "definition": "A vessel was present in the exclusive economic zone of a country other than its flag state.",
+      "sentence": "Present for {duration} {where}."
+    },
+    "flag_hopping": {
+      "label": "Frequent flag or name changes",
+      "caveat": "There can be a commercial reason.",
+      "definition": "The vessel changed its flag or its name several times in a few years (threshold: 3 changes in 5 years).",
+      "sentence": "{changes} flag or name changes in {years} years."
+    },
+    "ais_spoofing": {
+      "label": "Inconsistent AIS identity",
+      "caveat": "It can come from a data entry error.",
+      "definition": "The identity broadcast by the beacon is inconsistent: the same MMSI used by two vessels, an invalid MMSI, or a physically impossible speed or position.",
+      "sentence": "Inconsistent AIS identity: {reason}.",
+      "reasons": {
+        "shared_mmsi": "the same MMSI number is used by another vessel",
+        "invalid_mmsi": "invalid MMSI number",
+        "impossible_track": "impossible speed or position",
+        "unknown": "details in the source"
+      }
+    },
+    "night_lights": {
+      "label": "Night fishing lights (VIIRS)",
+      "caveat": "Satellite detection, identification uncertain.",
+      "definition": "A satellite (VIIRS) detected bright lights at sea at night, as used by some fishing fleets.",
+      "sentence": "Bright lights detected at night by satellite {where}, consistent with apparent fishing."
+    },
+    "port_detention": {
+      "label": "Detained in port",
+      "caveat": "Source: Paris MoU or Tokyo MoU.",
+      "definition": "Port state control detained the vessel because of deficiencies found on board.",
+      "sentence": "Detained in port ({port}), reported by {org}."
+    },
+    "sanction": {
+      "label": "Under sanctions",
+      "caveat": "The official list (EU, OFAC) is cited.",
+      "definition": "The vessel or a linked company appears on an official sanctions list.",
+      "sentence": "Listed on a sanctions list ({org})."
+    }
+  },
+  "facts": {
+    "anotherVessel": "another vessel",
+    "anOrganisation": "a public organisation"
+  },
+  "duration": {
+    "hours": "{n} h",
+    "withMeaning": "{hours} ({meaning})",
+    "lessThanHalfDay": "less than half a day",
+    "lessThanOneDay": "less than a day",
+    "oneDay": "one day",
+    "moreThanOneDay": "more than a day",
+    "oneAndHalfDays": "a day and a half",
+    "moreThanOneAndHalfDays": "more than a day and a half",
+    "nDays": "{n} days",
+    "moreThanNDays": "more than {n} days",
+    "nAndHalfDays": "{n} and a half days",
+    "moreThanNAndHalfDays": "more than {n} and a half days",
+    "nWeeks": "{n} weeks",
+    "moreThanNWeeks": "more than {n} weeks",
+    "moreThanNMonths": "more than {n} months"
+  },
+  "risk": {
+    "label": "Sorting score",
+    "low": "Low",
+    "watch": "To watch",
+    "high": "High",
+    "note": "Used to sort vessels. It is not a verdict.",
+    "officialList": "On an official list",
+    "method": "How it is calculated",
+    "badge": "Sorting score: {level}"
+  },
+  "confidence": {
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High"
+  },
+  "vesselTypes": {
+    "trawler": "Trawler",
+    "longliner": "Longliner",
+    "purse_seiner": "Purse seiner",
+    "squid_jigger": "Squid jigger",
+    "carrier": "Refrigerated carrier",
+    "fishing": "Fishing vessel",
+    "other": "Other"
+  },
+  "roles": {
+    "owner": "Owner",
+    "operator": "Operator",
+    "manager": "Manager",
+    "other": "Other link"
+  },
+  "linkTypes": {
+    "same_address": "Same registered address",
+    "same_officer": "Same director or officer",
+    "parent": "Parent company",
+    "leak_record": "Same record in leaked documents",
+    "other": "Other link"
+  },
+  "periods": {
+    "last12m": "Last 12 months",
+    "all": "All periods"
+  },
+  "home": {
+    "title": "Fishing vessels that go dark",
+    "hero": "Some fishing vessels switch off their beacon to disappear. DarkCatch shows where and when.",
+    "heroSub": "Free and independent. Every fact comes from public data, with its source and date.",
+    "searchLabel": "Search a vessel or a company",
+    "searchPlaceholder": "Name, IMO, MMSI or company",
+    "searchButton": "Search",
+    "howTitle": "How it works",
+    "how1Title": "Vessels broadcast their position",
+    "how1Text": "Most large vessels carry a beacon, called AIS, that broadcasts their position every few seconds.",
+    "how2Title": "Satellites spot those that disappear",
+    "how2Text": "When a beacon goes silent, or a radar satellite sees a vessel with no beacon, it is recorded.",
+    "how3Title": "DarkCatch gathers the facts",
+    "how3Text": "We put these facts together for each vessel, with their sources. A fact on its own is not proof of illegal fishing.",
+    "countersTitle": "Over the last 12 months",
+    "counterGaps": "beacons switched off at sea",
+    "counterEncounters": "encounters between vessels at sea",
+    "counterSar": "vessels seen by radar with no beacon",
+    "exampleTitle": "An example of what you will find",
+    "exampleCta": "Open this vessel page",
+    "rankingsTitle": "Rankings",
+    "rankingsText": "Which flags and companies have the most beacons switched off per vessel?",
+    "rankingsCta": "See the rankings",
+    "mapTitle": "Map of recent facts",
+    "mapCta": "Open the full map",
+    "latestTitle": "Latest documented facts"
+  },
+  "search": {
+    "title": "Search vessels",
+    "intro": "Filter vessels by flag, type of alert, area or period. Each line shows the latest documented alert.",
+    "query": "Name, IMO, MMSI or company",
+    "flag": "Flag",
+    "allFlags": "All flags",
+    "alertType": "Type of alert",
+    "allAlerts": "All alerts",
+    "zone": "Area",
+    "period": "Period",
+    "apply": "Apply",
+    "reset": "Clear filters",
+    "results": "{n} vessels",
+    "resultsOne": "1 vessel",
+    "noResults": "No vessel matches these filters.",
+    "colVessel": "Vessel",
+    "colFlag": "Flag",
+    "colLastAlert": "Latest alert",
+    "noAlert": "No alert, context only",
+    "prev": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page} of {pages}",
+    "companyMatch": "Linked company: {name}",
+    "page": "Page"
+  },
+  "vessel": {
+    "vessels": "Vessels",
+    "identity": "Identity",
+    "imo": "IMO number",
+    "mmsi": "MMSI number",
+    "callsign": "Call sign",
+    "flag": "Flag",
+    "type": "Type",
+    "length": "Length",
+    "lengthValue": "{n} m",
+    "firstSeen": "First seen",
+    "lastSeen": "Last seen",
+    "gfwId": "Global Fishing Watch ID",
+    "summaryAlerts": "{n} alerts documented since {date}.",
+    "summaryOneAlert": "1 alert documented, on {date}.",
+    "summaryNone": "No alert documented. Only context facts, such as port visits, are recorded.",
+    "summaryGaps": "Beacon switched off {count} times, {hours} in total ({meaning}).",
+    "timeline": "Documented facts",
+    "timelineIntro": "Most recent first. Each fact shows its source and what it does not prove.",
+    "history": "Flag and name history",
+    "historyName": "Name",
+    "historyFlag": "Flag",
+    "historyPeriod": "Period",
+    "historyNow": "today",
+    "companies": "Owner and operator",
+    "companiesNone": "No owner or operator documented by a public source yet.",
+    "sources": "Sources",
+    "otherVessel": "Other vessel",
+    "position": "Position",
+    "start": "Start (UTC)",
+    "end": "End (UTC)",
+    "exactDuration": "Exact duration",
+    "eventId": "Fact ID",
+    "confidence": "Detection confidence",
+    "rawSource": "Raw source",
+    "otherData": "Other data",
+    "corrections": "Corrections",
+    "correctionLine": "{date}: {reason}",
+    "summaryOneGap": "Beacon switched off once, for {hours} ({meaning})."
+  },
+  "company": {
+    "companies": "Companies",
+    "jurisdiction": "Jurisdiction",
+    "registryId": "Registry number",
+    "address": "Address",
+    "fleet": "Linked fleet",
+    "fleetIntro": "Vessels linked to this company by a public source.",
+    "fleetNone": "No vessel linked yet.",
+    "role": "Role",
+    "links": "Documented links with other companies",
+    "linksNone": "No link with another company documented.",
+    "evidence": "Evidence"
+  },
+  "rankings": {
+    "title": "Rankings",
+    "intro": "Which flags, companies and owners have the most beacons switched off per active vessel? Dividing by the number of active vessels lets large and small fleets be compared fairly.",
+    "notVerdict": "A high rank describes documented facts. It does not prove illegal fishing.",
+    "tab_flag": "Countries (flags)",
+    "tab_company": "Companies",
+    "tab_owner": "Owners",
+    "period": "Period",
+    "zone": "Area",
+    "colRank": "Rank",
+    "colName": "Name",
+    "colIndex": "Beacons off per vessel",
+    "colGaps": "Beacons switched off",
+    "colHours": "Hours without AIS",
+    "colActive": "Active vessels",
+    "colWithGaps": "Vessels with a beacon off",
+    "indexSentence": "{index} per active vessel",
+    "activeSentence": "{n} active vessels",
+    "minFleet": "Only entities with at least {n} active vessels are ranked, to avoid misleading ranks for very small fleets.",
+    "excluded": "Left out for this selection: {n}.",
+    "empty": "No data for this selection.",
+    "companyNote": "Companies: operators and managers. Owners: registered owners. A company appears only if a public source documents the link."
+  },
+  "map": {
+    "title": "Map",
+    "intro": "Each dot is a documented fact from the last 24 months. Orange dots are alerts, grey dots are port visits. Select a dot to see the vessel.",
+    "loading": "Loading the map",
+    "noScript": "The map needs JavaScript. The same facts are listed on each vessel page.",
+    "legendAlert": "Alert",
+    "legendContext": "Port visit (context)",
+    "open": "Open the vessel page",
+    "label": "World map of documented facts",
+    "attribution": "Coastlines: Natural Earth. Data: Global Fishing Watch"
+  },
+  "learn": {
+    "title": "Understand",
+    "intro": "Definitions, method and limits, explained simply. Organisations and authorities will find every threshold here.",
+    "glossaryTitle": "Glossary",
+    "alertsTitle": "What each alert means, and what it does not prove",
+    "alertDoesNotProve": "Does not prove:",
+    "indexTitle": "How the ranking index is calculated",
+    "index": [
+      "For each flag, company or owner, we count the beacons switched off (AIS gaps) during the chosen period, and the active vessels: vessels with at least one recorded fact during that period.",
+      "Index = beacons switched off ÷ active vessels. Example: 21 beacons switched off for 50 active vessels gives 0.42 per vessel.",
+      "Only entities with at least {minFleet} active vessels are ranked. The flag used is the one the vessel flew at the time of each fact. Companies are counted only during the period of the documented link."
+    ],
+    "scoreTitle": "How the sorting score works",
+    "score": [
+      "Each vessel gets a sorting score: low, to watch or high. It is used to sort lists. It is not a verdict.",
+      "We add points for each fact of the last {months} months, according to the table below. A single type of fact adds at most {cap} points.",
+      "{watch} points or more: to watch. {high} points or more: high. A vessel currently on an official list (IUU or sanctions) is always high."
+    ],
+    "scoreType": "Fact",
+    "scorePoints": "Points",
+    "limitsTitle": "Limits",
+    "limits": [
+      "A beacon can stop because of a breakdown, poor satellite coverage or crowded areas. A gap is a fact to look at, not a proof.",
+      "Global Fishing Watch estimates fishing activity from vessel movements. We always describe it as apparent fishing, never as certain.",
+      "Not all vessels carry AIS, and the rules depend on size and flag. Small vessels are often invisible.",
+      "Satellite radar and light detections do not always identify the vessel with certainty. The confidence level is shown in expert mode.",
+      "Data can be incomplete or contain errors. Report them: every correction stays traceable."
+    ],
+    "sourcesTitle": "Sources",
+    "sources": [
+      "Global Fishing Watch: vessel identities, AIS gaps, encounters, loitering, port visits, radar detections.",
+      "Companies House (United Kingdom): companies, directors and beneficial owners.",
+      "ICIJ Offshore Leaks: links between offshore companies and people.",
+      "OpenCorporates: companies in more than 140 countries, only if API access is granted. Each company record from OpenCorporates links to its page there.",
+      "Equasis: owner and manager by IMO number, consulted manually only.",
+      "Regional fisheries management organisations: official IUU vessel lists, with organisation and date.",
+      "Protected Planet (WDPA) and Marine Regions: marine protected areas and exclusive economic zones.",
+      "Natural Earth: coastlines of the map."
+    ],
+    "correctionsTitle": "Corrections",
+    "corrections": "If a fact is wrong, use the \"Report an error\" link on the page. We check every request and correct quickly. Every correction stays visible, with its date and reason.",
+    "scoreOfficial": "High while listed",
+    "licenceTitle": "Licences and attribution",
+    "licenceGfw": "Global Fishing Watch data is used under the {licence} licence: non-commercial use, with attribution.",
+    "licenceOc": "Company data from OpenCorporates is used under the {licence}. Any database that combines it with our data is republished under the same licence.",
+    "licenceCsv": "CSV exports carry these attributions in their source and licence columns."
+  },
+  "donate": {
+    "title": "Donate",
+    "intro": "DarkCatch is free, with no ads and no subscription. It is funded only by donations.",
+    "usesTitle": "What donations pay for",
+    "uses": [
+      "Hosting and database",
+      "Domain name",
+      "Technical costs",
+      "Legal advice when needed"
+    ],
+    "ruleTitle": "Our rule",
+    "rule": "A donation never influences the content. No donor can add, remove or change a fact or a rank.",
+    "button": "Donate with Stripe",
+    "soon": "Online donations open soon. Thank you for your patience.",
+    "secure": "Payment handled by Stripe. DarkCatch never sees your card details."
+  },
+  "about": {
+    "title": "About",
+    "genesisTitle": "Where the idea came from",
+    "genesis": "The idea for DarkCatch came from watching the BBC documentary series Blue Planet III. We wanted to make public data about fishing at sea readable by everyone.",
+    "missionTitle": "Mission",
+    "mission": [
+      "Gather the documented facts about the behaviour of fishing vessels in one place, with their sources.",
+      "Explain them simply, for anyone, and make them useful to organisations, journalists, researchers and authorities."
+    ],
+    "principlesTitle": "Principles",
+    "principles": [
+      "Facts, never accusations. A fact or a rank does not prove illegal fishing.",
+      "Every fact shows its source and its date.",
+      "A name of an owner or company appears only if a public source documents it.",
+      "Fast, visible corrections.",
+      "Free, no ads, no tracking, funded only by donations."
+    ],
+    "teamTitle": "Team",
+    "team": "DarkCatch is created by Simon, as an independent and non-commercial project."
+  },
+  "legal": {
+    "title": "Legal notice and privacy",
+    "publisherTitle": "Publisher",
+    "publisher": "Publisher: {name}. Contact: {email}.",
+    "hostingTitle": "Hosting",
+    "hosting": "Website hosted by Netlify, Inc. (San Francisco, United States). Database hosted by Supabase.",
+    "natureTitle": "Nature of the information",
+    "nature": "The site presents documented facts from public sources. A fact or a rank does not prove illegal fishing. Names of owners and companies appear only when a cited public source documents them.",
+    "attributionTitle": "Data and attribution",
+    "attribution": "Vessel activity data: Global Fishing Watch, licence CC BY-NC 4.0 (non-commercial use, with attribution). Company data from OpenCorporates, when used: Open Database License (ODbL). Other sources are listed on the Understand page.",
+    "correctionsTitle": "Correction procedure",
+    "corrections": "To report an error, write to {email} with the page link and, if possible, your source. We check every request and correct quickly. Every correction stays traceable, with its date and reason.",
+    "privacyTitle": "Privacy",
+    "privacy": [
+      "No cookies, no advertising, no tracking and no visit statistics.",
+      "Our host keeps technical logs (such as IP addresses and pages requested) for security, for a limited time.",
+      "If you write to us, your email address is used only to answer you. You can ask us to delete it at any time.",
+      "Applicable rules: Swiss Federal Act on Data Protection (FADP) and EU General Data Protection Regulation (GDPR)."
+    ]
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "This page does not exist or has moved.",
+    "back": "Back to the home page"
+  }
+}
